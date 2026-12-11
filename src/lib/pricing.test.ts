@@ -32,10 +32,10 @@ const SHEET: Record<RegionId, Record<Term, (number | null)[]>> = {
     12: [79, 129, 179, 219],
   },
   GBP: {
-    1: [14.99, 23.99, null, null],
-    3: [25.99, 37.99, null, null],
-    6: [34.99, 57.99, null, null],
-    12: [49.99, 89.99, null, 169.99],
+    1: [14.99, 23.99, 32.99, 41.99],
+    3: [25.99, 37.99, 47.99, 57.99],
+    6: [34.99, 57.99, 79.99, 99.99],
+    12: [49.99, 89.99, 129.99, 169.99],
   },
 };
 
@@ -54,10 +54,46 @@ describe("the price sheet", () => {
     }
   }
 
-  it("the UK has no 3-device plan and sells 4 devices for 12 months only", () => {
-    expect(devicesFor("GBP")).toEqual([1, 2, 4]);
-    expect(devicesFor("CAD")).toEqual([1, 2, 3, 4]);
-    expect(TERMS.filter((t) => priceFor("GBP", t, 4) !== null)).toEqual([12]);
+  it("both countries sell every length for every number of devices", () => {
+    for (const region of REGION_IDS) {
+      expect(devicesFor(region)).toEqual([1, 2, 3, 4]);
+      for (const term of TERMS) {
+        for (const devices of DEVICE_COUNTS) {
+          expect(priceFor(region, term, devices)).not.toBeNull();
+        }
+      }
+    }
+  });
+
+  it("more devices always cost more, and a longer plan always costs more", () => {
+    for (const region of REGION_IDS) {
+      for (const term of TERMS) {
+        for (const devices of [2, 3, 4] as const) {
+          expect(priceFor(region, term, devices)!).toBeGreaterThan(
+            priceFor(region, term, (devices - 1) as Devices)!
+          );
+        }
+      }
+      for (const devices of DEVICE_COUNTS) {
+        for (const [shorter, longer] of [[1, 3], [3, 6], [6, 12]] as const) {
+          expect(priceFor(region, longer, devices)!).toBeGreaterThan(
+            priceFor(region, shorter, devices)!
+          );
+        }
+      }
+    }
+  });
+
+  it("a longer plan always costs less per month than a shorter one", () => {
+    for (const region of REGION_IDS) {
+      for (const devices of DEVICE_COUNTS) {
+        for (const [shorter, longer] of [[1, 3], [3, 6], [6, 12]] as const) {
+          expect(priceFor(region, longer, devices)! / longer).toBeLessThan(
+            priceFor(region, shorter, devices)! / shorter
+          );
+        }
+      }
+    }
   });
 });
 
@@ -87,10 +123,11 @@ describe("savings against the 1-month price", () => {
     expect(savingVsMonthly("CAD", 3, 2)).toBe(32);
   });
 
-  it("is absent when there is nothing to compare with", () => {
+  it("is absent for the 1-month plan, which is what it compares against", () => {
     expect(savingVsMonthly("GBP", 1, 1)).toBeNull();
-    // The UK sells no 1-month plan for 4 devices.
-    expect(savingVsMonthly("GBP", 12, 4)).toBeNull();
+    expect(savingVsMonthly("CAD", 1, 4)).toBeNull();
+    // £169.99 / 12 = £14.17 a month against £41.99: 66% less.
+    expect(savingVsMonthly("GBP", 12, 4)).toBe(66);
   });
 });
 
@@ -123,8 +160,7 @@ describe("plan ids", () => {
       undefined,
       "",
       "bogus",
-      "gbp-3-4", // not sold in the UK
-      "gbp-1-3", // no 3-device plan in the UK
+      "gbp-3-0", // no such device count
       "cad-12-5", // no such device count
       "cad-2-1", // no such length
       "usd-12-1", // no such region
@@ -146,13 +182,15 @@ describe("switching country", () => {
   });
 
   it("always lands on a plan that is sold", () => {
-    for (const term of TERMS) {
-      for (const devices of DEVICE_COUNTS) {
-        const next = nearestPlan("GBP", term, devices as Devices);
-        expect(priceFor("GBP", next.term, next.devices)).not.toBeNull();
+    for (const region of REGION_IDS) {
+      for (const term of TERMS) {
+        for (const devices of DEVICE_COUNTS) {
+          const next = nearestPlan(region, term, devices as Devices);
+          expect(priceFor(region, next.term, next.devices)).not.toBeNull();
+        }
       }
     }
-    // 3 devices for 3 months isn't sold in the UK: fall back to 2 devices.
-    expect(nearestPlan("GBP", 3, 3)).toEqual({ term: 3, devices: 2 });
+    // Every plan exists in both countries, so the selection carries over.
+    expect(nearestPlan("GBP", 3, 3)).toEqual({ term: 3, devices: 3 });
   });
 });

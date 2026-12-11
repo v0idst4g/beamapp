@@ -38,13 +38,19 @@ const TABLE: Record<RegionId, Record<Term, Partial<Record<Devices, number>>>> = 
     6:  { 1: 4900, 2: 8900,  3: 11900, 4: 14900 },
     12: { 1: 7900, 2: 12900, 3: 17900, 4: 21900 },
   },
-  // UK (GBP). No 3-device plan; 4 devices is sold for 12 months only.
-  // Starred in the source price sheet: 1 month × 2, 12 months × 4.
+  // UK (GBP)
+  // From the source price sheet: every 1- and 2-device price, and 12 months
+  // × 4 (starred there: 1 month × 2, 12 months × 4).
+  // Added so the UK offers the same plans as Canada: the other 3- and
+  // 4-device prices. They follow the sheet's own steps: 12 months rises £40
+  // per device (which is what makes 4 devices £169.99), 1 month rises £9,
+  // and 3 and 6 months rise a little less per device after the second, the
+  // way the Canadian prices do.
   GBP: {
-    1:  { 1: 1499, 2: 2399 },
-    3:  { 1: 2599, 2: 3799 },
-    6:  { 1: 3499, 2: 5799 },
-    12: { 1: 4999, 2: 8999, 4: 16999 },
+    1:  { 1: 1499, 2: 2399, 3: 3299,  4: 4199 },
+    3:  { 1: 2599, 2: 3799, 3: 4799,  4: 5799 },
+    6:  { 1: 3499, 2: 5799, 3: 7999,  4: 9999 },
+    12: { 1: 4999, 2: 8999, 3: 12999, 4: 16999 },
   },
 };
 

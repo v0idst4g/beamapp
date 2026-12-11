@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { FEATURES } from "@/lib/constants";
+import { CONTACT_EMAIL, FEATURES } from "@/lib/constants";
 import {
   REGIONS,
   REGION_IDS,
@@ -77,6 +77,8 @@ export function PricingPlans() {
   const [devices, setDevices] = useState<Devices>(requested?.devices ?? 1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // null until Stripe has been asked; false means it can't take payments.
+  const [available, setAvailable] = useState<boolean | null>(null);
   const autoStarted = useRef(false);
 
   const columns = devicesFor(region);
@@ -121,11 +123,16 @@ export function PricingPlans() {
 
       const data = await res.json();
       if (!res.ok || !data.url) {
-        setError(
-          data?.error === "already_subscribed"
-            ? "You already have a plan. To change or cancel it, open Manage billing on your account page."
-            : "Something went wrong starting checkout. Please try again."
-        );
+        if (data?.error === "checkout_unavailable") {
+          // Stripe isn't taking payments for us right now: show the notice.
+          setAvailable(false);
+        } else {
+          setError(
+            data?.error === "already_subscribed"
+              ? "You already have a plan. To change or cancel it, open Manage billing on your account page."
+              : "Something went wrong starting checkout. Please try again."
+          );
+        }
         setLoading(false);
         return;
       }
@@ -135,6 +142,25 @@ export function PricingPlans() {
       setLoading(false);
     }
   }
+
+  // Ask whether Stripe can take a payment right now, so the page can say so
+  // up front instead of after someone has signed up expecting to pay.
+  useEffect(() => {
+    let active = true;
+    fetch("/api/stripe/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && typeof data.available === "boolean") {
+          setAvailable(data.available);
+        }
+      })
+      .catch(() => {
+        /* unknown: leave the checkout button in place */
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Resume checkout after returning from sign up (?plan=...).
   useEffect(() => {
@@ -293,13 +319,46 @@ export function PricingPlans() {
                 `${saving}% less per month than the 1-month price`}
             </p>
           </div>
-          <button
-            onClick={() => startCheckout(planId(region, term, devices))}
-            disabled={loading}
-            className="btn-primary h-11 shrink-0 px-5 text-sm disabled:opacity-60"
+          {available !== false && (
+            <button
+              onClick={() => startCheckout(planId(region, term, devices))}
+              disabled={loading}
+              className="btn-primary h-11 shrink-0 px-5 text-sm disabled:opacity-60"
+            >
+              {loading ? "Starting…" : "Continue to checkout"}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Shown only when Stripe itself reports it can't take payments for
+          this account. It goes away by itself when Stripe can again. */}
+      {available === false && amount !== null && (
+        <div
+          role="status"
+          className="mt-6 rounded-2xl border border-border-strong bg-surface p-5"
+        >
+          <h3 className="text-base font-medium leading-6 text-text">
+            Online checkout is unavailable at the moment
+          </h3>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-text-muted">
+            To subscribe in the meantime, email{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`} className="link">
+              {CONTACT_EMAIL}
+            </a>{" "}
+            with the plan you&apos;d like and the email address on your Beam
+            account, and we&apos;ll get you set up.
+          </p>
+          <a
+            href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+              "Subscribing to Beam"
+            )}&body=${encodeURIComponent(
+              `I'd like the ${termLabel(term)}, ${deviceLabel(devices)} plan (${formatPrice(amount, region)} ${cadenceLabel(term)}).\n\nThe email address on my Beam account is: `
+            )}`}
+            className="btn-primary mt-4 h-10 px-4 text-sm"
           >
-            {loading ? "Starting…" : "Continue to checkout"}
-          </button>
+            Email us about this plan
+          </a>
         </div>
       )}
 

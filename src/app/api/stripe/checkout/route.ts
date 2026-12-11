@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getStripe } from "@/lib/stripe";
+import { checkoutAvailable } from "@/lib/stripe-status";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAccount } from "@/lib/account";
 import { hasSubscription } from "@/lib/access";
@@ -48,17 +49,31 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "already_subscribed" }, { status: 409 });
   }
 
+  // If Stripe isn't accepting payments for this account right now (for
+  // example during an account review), say so instead of failing halfway.
+  if (!(await checkoutAvailable())) {
+    return NextResponse.json(
+      { error: "checkout_unavailable" },
+      { status: 503 }
+    );
+  }
+
   const stripe = getStripe();
 
   // Reuse the customer if we already have one on the profile, else create it.
   // Billing columns are server-only, so the write goes through the service role.
   let customerId = profile.stripe_customer_id;
   if (!customerId) {
-    const customer = await stripe.customers.create({
-      email: user.email ?? undefined,
-      metadata: { supabase_user_id: user.id },
-    });
-    customerId = customer.id;
+    try {
+      const customer = await stripe.customers.create({
+        email: user.email ?? undefined,
+        metadata: { supabase_user_id: user.id },
+      });
+      customerId = customer.id;
+    } catch (err) {
+      console.error("Stripe customer creation failed", err);
+      return NextResponse.json({ error: "checkout_failed" }, { status: 502 });
+    }
     await createAdminClient()
       .from("profiles")
       .update({ stripe_customer_id: customerId })

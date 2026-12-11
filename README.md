@@ -160,6 +160,32 @@ npm run check   # lint + type-check + tests (also run by CI on every push)
 - **One subscription per account.** Checkout refuses a second; changes go
   through the Stripe billing portal.
 
+### When Stripe can't take payments
+
+The pricing page asks Stripe whether the account can currently accept
+charges (`/api/stripe/status`, cached for five minutes). If it can't, for
+example while Stripe is reviewing the account, the checkout button is
+replaced by a notice asking people to email instead. Nothing needs switching
+on or off: the notice follows Stripe's own answer and disappears when charges
+are enabled again.
+
+Someone who pays you another way is not unlocked automatically, because the
+webhook is what normally does that. To unlock an account by hand, run this in
+the Supabase SQL editor with their sign-up email, the plan id from
+`src/lib/pricing.ts` (country-months-devices) and the date their term ends:
+
+```sql
+update public.profiles
+set subscription_status = 'active',
+    plan = 'gbp-12-1',
+    device_limit = 1,
+    current_period_end = '2027-12-12'
+where id = (select id from auth.users where email = 'customer@example.com');
+```
+
+Set `subscription_status` to `'canceled'` the same way when the term ends:
+nothing does that for you on a manually unlocked account.
+
 ## 7. Deploy to Vercel
 
 This is a standard Next.js App Router project — **no custom server, no extra
