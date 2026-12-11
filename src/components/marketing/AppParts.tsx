@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { BeamMark } from "@/components/Logo";
 import { CheckIcon, PlusIcon, LogoutIcon } from "@/components/icons";
-import { DAY_STRIP, type DemoTodo } from "./day";
+import type { DemoTodo } from "./day";
 
 /**
  * Static renders of the real app's parts, used by the marketing previews.
@@ -58,10 +58,15 @@ export function Fragment({
   );
 }
 
-export function DateStripPreview({ count = 7 }: { count?: number }) {
+export function DateStripPreview({
+  days,
+}: {
+  /** Newest first; the first one is shown as the selected day. */
+  days: { weekday: string; day: number }[];
+}) {
   return (
     <div className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-border py-4">
-      {DAY_STRIP.slice(0, count).map((d, i) => (
+      {days.map((d, i) => (
         <div
           key={d.day}
           className={`flex h-12 w-12 flex-col items-center justify-center rounded-xl ${

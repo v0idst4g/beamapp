@@ -4,7 +4,7 @@ import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { NoteHeader, TodoRowPreview } from "@/components/marketing/AppParts";
 import { HeroLamp, Tick } from "@/components/marketing/Doodles";
-import { DAY_LABEL, NOTE_PARAGRAPHS, TODOS } from "@/components/marketing/day";
+import { DAYS } from "@/components/marketing/day";
 import { COMPANY } from "@/lib/constants";
 
 const facts = [
@@ -59,15 +59,15 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
           <div className="sheet overflow-hidden">
             <div className="px-6 pb-6 pt-7">
-              <NoteHeader date={DAY_LABEL} status="Saved" />
+              <NoteHeader date={DAYS.signIn.label} status="Saved" />
               <div className="mt-5 space-y-3 font-serif text-[17px] leading-7 text-text">
-                {NOTE_PARAGRAPHS.slice(0, 2).map((p) => (
+                {DAYS.signIn.paragraphs.map((p) => (
                   <p key={p}>{p}</p>
                 ))}
               </div>
             </div>
             <div className="border-t border-border px-4 py-3">
-              {TODOS.slice(0, 3).map((todo) => (
+              {DAYS.signIn.todos.map((todo) => (
                 <TodoRowPreview key={todo.text} todo={todo} />
               ))}
             </div>

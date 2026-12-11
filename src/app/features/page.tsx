@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Nav } from "@/components/marketing/Nav";
 import { Footer } from "@/components/marketing/Footer";
 import { HeroMockup } from "@/components/marketing/HeroMockup";
+import { DAYS } from "@/components/marketing/day";
 import { FeatureRow } from "@/components/marketing/FeatureRow";
 import { WriteDemo, AskDemo, TodosDemo } from "@/components/marketing/demos";
 import { TrustBand } from "@/components/marketing/TrustBand";
@@ -84,7 +85,7 @@ export default function FeaturesPage() {
             </div>
           </div>
           <div className="container-beam mt-16 lg:mt-20">
-            <HeroMockup />
+            <HeroMockup day={DAYS.features} />
           </div>
         </section>
 

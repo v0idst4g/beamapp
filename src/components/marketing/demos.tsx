@@ -5,14 +5,7 @@ import { useInView, useReducedMotion } from "motion/react";
 import { BeamMark } from "@/components/Logo";
 import { SendIcon } from "@/components/icons";
 import { Fragment, NoteHeader, TodoRailPreview } from "./AppParts";
-import {
-  DAY_LABEL,
-  NOTE_PARAGRAPHS,
-  TODOS,
-  QUESTION,
-  REPLY,
-  type DemoTodo,
-} from "./day";
+import { DAYS, type DemoTodo } from "./day";
 
 /*
  * Three fragments of the app, each showing one thing it does. Each plays
@@ -33,7 +26,9 @@ function Caret() {
 
 /* 1. Write: the note is typed, and the save state follows it. */
 
-const WRITE_TEXT = NOTE_PARAGRAPHS[0];
+const WRITE_TEXT = DAYS.write.paragraphs[0];
+const ASK_QUESTION = DAYS.ask.question ?? "";
+const ASK_REPLY = DAYS.ask.reply ?? "";
 
 export function WriteDemo() {
   const ref = useRef<HTMLDivElement>(null);
@@ -66,7 +61,7 @@ export function WriteDemo() {
     <div ref={ref}>
       <Fragment className="h-[240px] px-6 pt-8 sm:px-8">
         <NoteHeader
-          date={DAY_LABEL}
+          date={DAYS.write.label}
           status={typed === 0 ? "" : done ? "Saved" : "Saving…"}
         />
         <p className="mt-6 font-serif text-[18px] leading-8 text-text">
@@ -91,7 +86,7 @@ export function AskDemo() {
   useEffect(() => {
     if (reduced) {
       setAsked(true);
-      setTyped(REPLY.length);
+      setTyped(ASK_REPLY.length);
       return;
     }
     if (!inView) return;
@@ -106,7 +101,7 @@ export function AskDemo() {
       await sleep(900);
       if (cancelled) return;
       setThinking(false);
-      for (let i = 1; i <= REPLY.length; i++) {
+      for (let i = 1; i <= ASK_REPLY.length; i++) {
         if (cancelled) return;
         setTyped(i);
         await sleep(14);
@@ -122,9 +117,9 @@ export function AskDemo() {
       <Fragment className="grid h-[440px] sm:grid-cols-[1fr_320px]">
         {/* the note, behind the open panel */}
         <div className="hidden px-6 pt-8 sm:block">
-          <NoteHeader date={DAY_LABEL} status="Saved" />
+          <NoteHeader date={DAYS.ask.label} status="Saved" />
           <div className="mt-6 space-y-4 font-serif text-[16px] leading-7 text-text-muted">
-            {NOTE_PARAGRAPHS.map((p) => (
+            {DAYS.ask.paragraphs.map((p) => (
               <p key={p}>{p}</p>
             ))}
           </div>
@@ -137,7 +132,7 @@ export function AskDemo() {
             <div>
               <div className="text-sm font-medium leading-5 text-text">Beam</div>
               <div className="text-xs leading-4 text-text-faint">
-                sees your note &amp; todos for {DAY_LABEL}
+                sees your note &amp; todos for {DAYS.ask.label}
               </div>
             </div>
           </div>
@@ -150,7 +145,7 @@ export function AskDemo() {
                 transform: asked ? "translateY(0)" : "translateY(6px)",
               }}
             >
-              {QUESTION}
+              {ASK_QUESTION}
             </div>
 
             {thinking && (
@@ -170,7 +165,7 @@ export function AskDemo() {
 
             {typed > 0 && (
               <div className="max-w-[92%] self-start rounded-xl rounded-bl-[4px] border border-border bg-bg px-3 py-2 text-sm leading-5 text-text">
-                {REPLY.slice(0, typed)}
+                {ASK_REPLY.slice(0, typed)}
               </div>
             )}
           </div>
@@ -197,7 +192,7 @@ export function TodosDemo() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.6 });
   const reduced = useReducedMotion();
-  const [todos, setTodos] = useState<DemoTodo[]>(TODOS);
+  const [todos, setTodos] = useState<DemoTodo[]>(DAYS.todos.todos);
 
   useEffect(() => {
     const check = () =>
@@ -219,9 +214,9 @@ export function TodosDemo() {
           on the right. On small screens only the todos are shown. */}
       <Fragment className="grid min-h-[360px] sm:grid-cols-[1fr_300px]">
         <div className="hidden px-6 pt-8 sm:block">
-          <NoteHeader date={DAY_LABEL} status="Saved" />
+          <NoteHeader date={DAYS.todos.label} status="Saved" />
           <div className="mt-6 space-y-4 font-serif text-[16px] leading-7 text-text-muted">
-            {NOTE_PARAGRAPHS.map((p) => (
+            {DAYS.todos.paragraphs.map((p) => (
               <p key={p}>{p}</p>
             ))}
           </div>

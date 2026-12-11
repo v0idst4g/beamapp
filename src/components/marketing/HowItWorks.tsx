@@ -1,6 +1,10 @@
 import { FeatureRow } from "./FeatureRow";
 import { WriteDemo, AskDemo, TodosDemo } from "./demos";
 import { DayPage } from "./Doodles";
+import { DAYS, dateParts } from "./day";
+
+// The tear-off calendar shows the same day as the page at the top.
+const pageDate = dateParts(DAYS.hero);
 
 export function HowItWorks() {
   return (
@@ -12,9 +16,9 @@ export function HowItWorks() {
           </h2>
           {/* One sheet per day: the idea of the product, as an object. */}
           <DayPage
-            month="May"
-            day={29}
-            weekday="Thursday"
+            month={pageDate.month}
+            day={pageDate.day}
+            weekday={pageDate.weekday}
             className="mr-4 hidden rotate-[5deg] sm:block"
           />
         </div>
