@@ -11,14 +11,10 @@ import { TodoRail } from "./TodoRail";
 import { BeamPanel } from "./BeamPanel";
 
 export function Workspace({
-  userEmail,
   subscriptionStatus,
-  hasCustomer,
   initialMessages,
 }: {
-  userEmail: string;
   subscriptionStatus: string | null;
-  hasCustomer: boolean;
   initialMessages: ChatMessage[];
 }) {
   const [mounted, setMounted] = useState(false);
@@ -47,11 +43,7 @@ export function Workspace({
 
   return (
     <div className="flex h-screen flex-col bg-bg">
-      <AppHeader
-        userEmail={userEmail}
-        subscriptionStatus={subscriptionStatus}
-        hasCustomer={hasCustomer}
-      />
+      <AppHeader subscriptionStatus={subscriptionStatus} />
 
       <div className="flex flex-1 flex-col overflow-hidden md:flex-row">
         {ready && (

@@ -2,10 +2,30 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BeamMark } from "@/components/Logo";
-import { SendIcon, CloseIcon, SparkIcon } from "@/components/icons";
+import { SendIcon, CloseIcon } from "@/components/icons";
 import type { ChatMessage } from "@/lib/types";
 
 type Msg = { id: string; role: "user" | "assistant"; content: string };
+
+/** Say what actually stopped a message, so the person knows what to do. */
+function chatErrorMessage(
+  data: { error?: string; window?: string; limit?: number } | null
+): string {
+  switch (data?.error) {
+    case "ai_error":
+      return "Beam couldn't respond just now. Please try again.";
+    case "rate_limited":
+      return data.window === "hour"
+        ? `You've reached the limit of ${data.limit} messages an hour. Try again a little later.`
+        : `You've reached the limit of ${data.limit} messages a day. Try again tomorrow.`;
+    case "subscription_required":
+      return "Your plan isn't active. Open your account to sort it out.";
+    case "device_required":
+      return "This device is no longer signed in to your plan. Refresh the page.";
+    default:
+      return "Something went wrong. Please try again.";
+  }
+}
 
 function uid() {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -58,11 +78,7 @@ export function BeamPanel({
       });
       const data = await res.json();
       if (!res.ok || !data.reply) {
-        setError(
-          data?.error === "ai_error"
-            ? "Beam couldn't respond just now. Please try again."
-            : "Something went wrong. Please try again."
-        );
+        setError(chatErrorMessage(data));
       } else {
         setMessages((prev) => [
           ...prev,
@@ -89,11 +105,10 @@ export function BeamPanel({
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2.5 text-sm text-text shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8)] transition-colors hover:bg-surface-2"
+          className="fixed bottom-5 right-5 z-30 flex h-10 items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 text-sm text-text transition-colors duration-150 ease-beam hover:bg-surface-2"
         >
           <BeamMark className="h-5 w-5" />
           Ask Beam
-          <SparkIcon className="h-4 w-4 text-accent" />
         </button>
       )}
 
@@ -108,47 +123,46 @@ export function BeamPanel({
 
       {/* Panel */}
       <aside
-        className={`fixed right-0 top-0 z-40 flex h-full w-full flex-col border-l border-border bg-surface transition-transform duration-300 ease-out sm:w-[384px] ${
+        className={`fixed right-0 top-0 z-40 flex h-full w-full flex-col border-l border-border bg-surface transition-transform duration-300 ease-beam sm:w-[384px] ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
         aria-hidden={!open}
       >
-        <div className="flex items-center gap-2.5 border-b border-border px-4 py-3.5">
+        <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
           <BeamMark className="h-6 w-6" />
-          <div className="leading-tight">
-            <div className="text-sm font-medium text-text">Beam</div>
-            <div className="text-[11px] text-text-faint">
+          <div>
+            <div className="text-sm font-medium leading-5 text-text">Beam</div>
+            <div className="text-xs leading-4 text-text-faint">
               sees your note &amp; todos for {dateLabel}
             </div>
           </div>
           <button
             onClick={() => setOpen(false)}
             aria-label="Close Beam"
-            className="ml-auto rounded-lg p-2 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+            className="ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-text-faint transition-colors duration-150 ease-beam hover:bg-surface-2 hover:text-text"
           >
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5">
+        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
           {messages.length === 0 && (
-            <div className="rounded-2xl rounded-bl-sm border border-border bg-bg px-4 py-3.5 text-[13px] leading-relaxed text-text-muted">
-              Hi — I&apos;m Beam. I can see today&apos;s note and your todos.
-              Ask me what to focus on, to break something down, or to think a
-              problem through. I&apos;ll keep it grounded in your day.
+            <div className="rounded-xl rounded-bl-[4px] border border-border bg-bg px-3 py-2 text-sm leading-5 text-text-muted">
+              I can see today&apos;s note and your todos. Ask what to focus
+              on, how to break something down, or talk a problem through.
             </div>
           )}
 
           {messages.map((m) =>
             m.role === "user" ? (
               <div key={m.id} className="flex justify-end">
-                <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-surface-2 px-3.5 py-2.5 text-[13px] leading-relaxed text-text">
+                <div className="max-w-[85%] whitespace-pre-wrap rounded-xl rounded-br-[4px] bg-surface-2 px-3 py-2 text-sm leading-5 text-text">
                   {m.content}
                 </div>
               </div>
             ) : (
               <div key={m.id} className="flex justify-start">
-                <div className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-bl-sm border border-border bg-bg px-3.5 py-2.5 text-[13px] leading-relaxed text-text">
+                <div className="max-w-[92%] whitespace-pre-wrap rounded-xl rounded-bl-[4px] border border-border bg-bg px-3 py-2 text-sm leading-5 text-text">
                   {m.content}
                 </div>
               </div>
@@ -157,7 +171,7 @@ export function BeamPanel({
 
           {sending && (
             <div className="flex justify-start">
-              <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-border bg-bg px-4 py-3">
+              <div className="flex h-9 items-center gap-1.5 rounded-xl rounded-bl-[4px] border border-border bg-bg px-3">
                 {[0, 1, 2].map((i) => (
                   <span
                     key={i}
@@ -173,7 +187,7 @@ export function BeamPanel({
           )}
 
           {error && (
-            <p className="rounded-lg border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[13px] text-danger">
+            <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm leading-5 text-danger">
               {error}
             </p>
           )}
@@ -181,27 +195,27 @@ export function BeamPanel({
           <div ref={endRef} />
         </div>
 
-        <div className="border-t border-border p-3">
-          <div className="flex items-end gap-2 rounded-xl border border-border bg-bg px-3 py-2 focus-within:border-accent">
+        <div className="shrink-0 border-t border-border p-3">
+          <div className="flex items-end gap-2 rounded-2xl border border-border-strong bg-bg p-2 pl-3 transition-colors duration-150 ease-beam focus-within:border-accent-strong">
             <textarea
               ref={inputRef}
               rows={1}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder="Ask Beam about your day…"
-              className="max-h-32 flex-1 resize-none bg-transparent py-1 text-[13px] text-text outline-none placeholder:text-text-faint"
+              placeholder="Ask about today"
+              className="max-h-32 flex-1 resize-none bg-transparent py-1.5 text-sm leading-5 text-text outline-none placeholder:text-text-faint"
             />
             <button
               onClick={send}
               disabled={sending || !input.trim()}
               aria-label="Send"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-ink transition-opacity disabled:opacity-40"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-text text-bg transition-opacity duration-150 ease-beam disabled:opacity-40"
             >
               <SendIcon className="h-4 w-4" />
             </button>
           </div>
-          <p className="mt-1.5 px-1 text-[10px] text-text-faint">
+          <p className="mt-2 px-1 text-[11px] leading-4 text-text-faint">
             Beam can make mistakes. It only sees your own notes and todos.
           </p>
         </div>

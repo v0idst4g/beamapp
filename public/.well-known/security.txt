@@ -1,0 +1,6 @@
+# How to report a security problem in Beam.
+Contact: mailto:hello@beamday.app
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://beamday.app/.well-known/security.txt
+Policy: https://beamday.app/security

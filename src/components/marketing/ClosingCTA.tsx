@@ -1,33 +1,35 @@
-"use client";
-
 import Link from "next/link";
-import { Reveal } from "./Reveal";
-import { ArrowRightIcon } from "@/components/icons";
+import { ThisMonth } from "./ThisMonth";
+import { Arrow } from "./Doodles";
 
+/** The last word: today is ringed on the calendar, so start today's page. */
 export function ClosingCTA() {
   return (
-    <section className="relative overflow-hidden py-28 sm:py-36">
-      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
-        <div className="beam-ray animate-beam-drift opacity-70" />
-        <div className="beam-halo left-1/2 top-1/2 h-[420px] w-[620px] -translate-x-1/2 -translate-y-1/2 animate-halo-pulse" />
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
-      </div>
+    <section className="pb-24 pt-24 lg:pb-32 lg:pt-32">
       <div className="container-beam">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <h2 className="text-balance text-4xl font-medium tracking-tight text-text sm:text-5xl">
-            Start your day on a calmer page
-          </h2>
-          <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-text-muted">
-            Bring your notes, todos, and a mind that reads them together. It
-            only takes a minute to begin.
-          </p>
-          <div className="mt-9 flex justify-center">
-            <Link href="/signup" className="btn-accent px-6 py-3.5 text-sm">
+        <div className="perforation" />
+        <div className="grid items-center gap-12 pt-16 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-7">
+            <h2 className="display text-[40px] leading-[44px] text-text sm:text-[56px] sm:leading-[60px]">
+              Start today&apos;s page
+            </h2>
+            <p className="mt-4 max-w-md text-pretty text-base leading-7 text-text-muted">
+              Create an account, pick a plan and write the first note. It
+              takes about a minute.
+            </p>
+            <Link href="/signup" className="btn-primary mt-8 h-11 px-5 text-sm">
               Get started
-              <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
-        </Reveal>
+
+          <div className="relative flex justify-center lg:col-span-5 lg:justify-end">
+            <div className="pointer-events-none absolute -left-2 top-4 hidden lg:block">
+              <p className="hand -rotate-6 text-[26px]">you are here</p>
+              <Arrow className="ml-10 mt-1 h-10 w-20 text-pen" />
+            </div>
+            <ThisMonth />
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -30,4 +30,17 @@ export type Profile = {
   created_at: string;
   stripe_customer_id: string | null;
   subscription_status: string | null;
+  /** Plan id from the price sheet, e.g. "gbp-12-2". */
+  plan: string | null;
+  /** How many devices the plan covers. */
+  device_limit: number;
+  current_period_end: string | null;
+};
+
+export type Device = {
+  id: string;
+  user_id: string;
+  label: string;
+  created_at: string;
+  last_seen_at: string;
 };

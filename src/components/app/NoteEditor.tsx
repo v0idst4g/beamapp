@@ -47,15 +47,23 @@ export function NoteEditor({
   const persist = useCallback(
     async (value: string) => {
       setSave("saving");
-      const { error } = await supabase.from("notes").upsert(
-        {
-          user_id: userId,
-          note_date: date,
-          body: value,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,note_date" }
-      );
+      // Clearing a note deletes it: an empty day leaves no row behind.
+      const { error } =
+        value.trim() === ""
+          ? await supabase
+              .from("notes")
+              .delete()
+              .eq("user_id", userId)
+              .eq("note_date", date)
+          : await supabase.from("notes").upsert(
+              {
+                user_id: userId,
+                note_date: date,
+                body: value,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: "user_id,note_date" }
+            );
       setSave(error ? "error" : "saved");
     },
     [supabase, userId, date]
@@ -82,10 +90,8 @@ export function NoteEditor({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-baseline justify-between px-7 pt-7">
-        <h1 className="text-lg font-medium tracking-tight text-text">
-          {longLabel(date)}
-        </h1>
+      <div className="flex items-baseline justify-between gap-4 px-6 pt-8 sm:px-8">
+        <h1 className="text-lg font-medium text-text">{longLabel(date)}</h1>
         <span
           className={`text-xs ${
             save === "error" ? "text-danger" : "text-text-faint"
@@ -95,19 +101,20 @@ export function NoteEditor({
         </span>
       </div>
 
-      <div className="relative flex-1 px-7 pb-7 pt-4">
+      <div className="relative flex-1 px-6 pb-8 pt-6 sm:px-8">
         {loading ? (
-          <div className="space-y-3 pt-1">
-            <div className="h-3.5 w-2/3 animate-pulse rounded bg-surface-2" />
-            <div className="h-3.5 w-1/2 animate-pulse rounded bg-surface-2" />
+          <div className="space-y-4 pt-2">
+            <div className="h-4 w-2/3 animate-pulse rounded bg-surface-2" />
+            <div className="h-4 w-1/2 animate-pulse rounded bg-surface-2" />
           </div>
         ) : (
+          // The note is set in the reading face; the chrome around it is not.
           <textarea
             value={body}
             onChange={onChange}
             spellCheck
-            placeholder="Start writing your day…"
-            className="h-full w-full resize-none bg-transparent text-[15px] leading-relaxed text-text outline-none placeholder:text-text-faint"
+            placeholder="Start writing"
+            className="h-full w-full max-w-[34rem] resize-none bg-transparent font-serif text-[18px] leading-8 text-text outline-none placeholder:text-text-faint"
           />
         )}
       </div>

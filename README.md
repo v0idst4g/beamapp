@@ -2,10 +2,11 @@
 
 A calm daily workspace that brings your **notes**, **todos**, and a **context-aware AI assistant** together on one page. Built by Beam Labs LLC.
 
-- **Marketing site** — an S-tier landing page, pricing, and legal pages.
+- **Marketing site** — landing page, features, pricing, FAQ and legal pages.
 - **App** (`/app`) — today's auto-saving note, a todos rail, and **Beam**, an AI assistant that can see your note and todos.
-- **Auth** — email + password via Supabase.
-- **Billing** — Stripe subscriptions (monthly / annual) with a customer portal.
+- **Account** (`/app/account`) — plan and billing, signed-in devices, data export, account deletion.
+- **Auth** — email + password via Supabase, with password reset.
+- **Billing** — Stripe subscriptions (1, 3, 6 or 12 months, priced by device count, in GBP or CAD) with a customer portal.
 
 ## Stack
 
@@ -49,8 +50,7 @@ and set the same variables in the Vercel dashboard for production.
 | `ANTHROPIC_API_KEY` | Anthropic console | **no — server only** |
 | `ANTHROPIC_MODEL` | optional, defaults to `claude-sonnet-4-6` | no |
 | `STRIPE_SECRET_KEY` | Stripe → Developers → API keys | **no — server only** |
-| `STRIPE_PRICE_MONTHLY` | Stripe price ID for the £14.99/mo plan | no |
-| `STRIPE_PRICE_YEARLY` | Stripe price ID for the £49.99/yr plan | no |
+| `STRIPE_PRODUCT_ID` | optional — the Stripe product to bill against | no |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret | **no — server only** |
 
 > The build is designed to succeed even with these unset — all third-party
@@ -59,12 +59,16 @@ and set the same variables in the Vercel dashboard for production.
 ## 4. Set up Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open the **SQL Editor** and run the migration in
-   [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql).
-   This creates `profiles`, `notes`, `todos`, and `messages`, enables **Row
-   Level Security** on every table (each policy is keyed to
-   `auth.uid() = user_id`), and adds a trigger that creates a profile row when
-   a user signs up.
+2. Open the **SQL Editor** and run both migrations, in order:
+   - [`0001_init.sql`](supabase/migrations/0001_init.sql) creates `profiles`,
+     `notes`, `todos`, and `messages`, enables **Row Level Security** on every
+     table (each policy is keyed to `auth.uid() = user_id`), and adds a trigger
+     that creates a profile row when a user signs up.
+   - [`0002_access_and_devices.sql`](supabase/migrations/0002_access_and_devices.sql)
+     makes billing columns server-only (before it, a signed-in user could mark
+     their own account as subscribed), requires an active subscription to
+     write notes, todos and messages, and adds the `devices` table. **The app
+     will not work without it.**
    - Alternatively, with the [Supabase CLI](https://supabase.com/docs/guides/cli):
      `supabase db push` (after `supabase link`).
 3. **Auth settings** (Authentication → URL Configuration):
@@ -82,11 +86,29 @@ and set the same variables in the Vercel dashboard for production.
    (For quick local testing you can disable "Confirm email" so signup logs you
    straight in.)
 
+   Set the **"Reset password"** template link the same way, so reset links
+   work on any device:
+
+   ```
+   {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password
+   ```
+
+   (With Supabase's default template the link still works, but only in the
+   browser that asked for it.)
+
 ## 5. Set up Stripe
 
-1. Create one **Product** (e.g. "Beam") with two recurring **prices**:
-   - £14.99 / month → copy its price ID into `STRIPE_PRICE_MONTHLY`
-   - £49.99 / year → copy its price ID into `STRIPE_PRICE_YEARLY`
+1. **Prices live in code**, in [`src/lib/pricing.ts`](src/lib/pricing.ts): one
+   table by country (GBP for the UK, CAD for Canada), length (1, 3, 6 or 12
+   months) and number of devices. The pricing page renders that table and
+   checkout charges from it, so there are no Stripe price IDs to create or
+   keep in step. To change a price, edit the table.
+   - Optionally create one **Product** (e.g. "Beam") and put its ID in
+     `STRIPE_PRODUCT_ID` so every subscription sits under it. Without it,
+     Stripe creates a product per checkout from the plan's name.
+   - Each plan is a subscription that renews every 1, 3, 6 or 12 months. The
+     chosen plan, length and device count are saved in the subscription's
+     metadata, and the webhook copies them onto the account's profile.
 2. Copy your **secret key** into `STRIPE_SECRET_KEY`.
 3. **Webhook** (Developers → Webhooks → Add endpoint):
    - Endpoint URL: `https://your-app.vercel.app/api/stripe/webhook`
@@ -113,8 +135,30 @@ npm run dev
 
 - `/` — landing page
 - `/pricing` — plans + Stripe checkout
-- `/signup`, `/login` — auth
+- `/signup`, `/login`, `/forgot-password`, `/reset-password` — auth
 - `/app` — the workspace (redirects to `/login` if signed out)
+- `/app/account` — plan, devices, data export, delete account
+
+```bash
+npm run check   # lint + type-check + tests (also run by CI on every push)
+```
+
+## What a subscription unlocks
+
+- **The workspace is paid.** `/app` opens for accounts whose subscription is
+  `active` or `trialing`; everyone else sees a prompt to pick a plan. The same
+  rule is enforced in the database (migration 0002) and in `/api/chat`, so it
+  can't be skipped from the browser.
+- **A lapsed account keeps its data.** Reading, exporting and deleting still
+  work after a plan ends; only writing and the assistant stop.
+- **Plans cover a number of devices.** Each browser signed in is one device,
+  identified by an httpOnly cookie. A new browser is added if the plan has a
+  free slot; otherwise the person removes a device first, from the screen they
+  land on or from the account page. Logging out frees the slot.
+- **The assistant is rate-limited** per account (30 messages an hour, 150 a
+  day; see `CHAT_LIMITS` in `src/lib/access.ts`).
+- **One subscription per account.** Checkout refuses a second; changes go
+  through the Stripe billing portal.
 
 ## 7. Deploy to Vercel
 

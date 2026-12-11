@@ -1,6 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAnthropic, BEAM_MODEL } from "@/lib/anthropic";
-import { createClient } from "@/lib/supabase/server";
+import { getAccount } from "@/lib/account";
+import {
+  CHAT_LIMITS,
+  MAX_NOTE_CHARS,
+  chatLimitHit,
+  hasAccess,
+} from "@/lib/access";
+import { deviceStatus } from "@/lib/devices";
 
 export const runtime = "nodejs";
 
@@ -10,7 +17,8 @@ How you help:
 - Be concrete, honest, and practical. Help the user think about and act on what is actually in their note and todos.
 - Keep replies short and warm — usually a few sentences. This is a quiet workspace, not a chatbot.
 - When useful, reference specific todos or lines from their note so your advice is grounded in their real day.
-- It's fine to suggest what to focus on, break a task down, or gently point out a todo that keeps slipping.
+- It's fine to suggest what to focus on, break a task down, or point out a todo whose due date has passed.
+- You only see today's page. You don't know what happened on other days unless the user tells you.
 
 Boundaries:
 - Never invent facts about the user, their work, their schedule, or people they mention. If something isn't in their note or todos and you don't know it, say so.
@@ -24,7 +32,12 @@ function buildContext(
   noteBody: string,
   todos: TodoRow[]
 ): string {
-  const note = noteBody.trim() ? noteBody.trim() : "(the note is empty)";
+  const trimmed = noteBody.trim();
+  const note = !trimmed
+    ? "(the note is empty)"
+    : trimmed.length > MAX_NOTE_CHARS
+      ? `${trimmed.slice(0, MAX_NOTE_CHARS)}\n(the rest of the note is too long to include)`
+      : trimmed;
   const open = todos.filter((t) => !t.done);
   const done = todos.filter((t) => t.done);
 
@@ -50,13 +63,22 @@ ${doneList}`;
 }
 
 export async function POST(req: NextRequest) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  const account = await getAccount();
+  if (!account) {
     return NextResponse.json({ error: "auth_required" }, { status: 401 });
+  }
+  const { supabase, user, profile } = account;
+
+  // The assistant is part of the paid plan, on a registered device.
+  if (!hasAccess(profile.subscription_status)) {
+    return NextResponse.json(
+      { error: "subscription_required" },
+      { status: 403 }
+    );
+  }
+  const { state } = await deviceStatus(user.id, profile.device_limit);
+  if (state !== "ok") {
+    return NextResponse.json({ error: "device_required" }, { status: 403 });
   }
 
   let body: { message?: string; date?: string; dateLabel?: string };
@@ -72,6 +94,32 @@ export async function POST(req: NextRequest) {
   }
   if (message.length > 4000) {
     return NextResponse.json({ error: "message_too_long" }, { status: 400 });
+  }
+
+  // Per-account rate limit, counted from the messages already saved, so it
+  // needs no extra infrastructure and holds across every device.
+  const now = Date.now();
+  const countSince = (ms: number) =>
+    supabase
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("role", "user")
+      .gte("created_at", new Date(now - ms).toISOString());
+  const [lastHour, lastDay] = await Promise.all([
+    countSince(60 * 60 * 1000),
+    countSince(24 * 60 * 60 * 1000),
+  ]);
+  const limit = chatLimitHit(lastHour.count ?? 0, lastDay.count ?? 0);
+  if (limit) {
+    return NextResponse.json(
+      {
+        error: "rate_limited",
+        window: limit,
+        limit: limit === "hour" ? CHAT_LIMITS.perHour : CHAT_LIMITS.perDay,
+      },
+      { status: 429 }
+    );
   }
 
   const date =
@@ -139,8 +187,9 @@ export async function POST(req: NextRequest) {
         "I'm not sure how to help with that one — could you say a little more?";
     }
   } catch (err) {
-    const detail = err instanceof Error ? err.message : "ai_error";
-    return NextResponse.json({ error: "ai_error", detail }, { status: 502 });
+    // Keep provider error details in the server log, not in the response.
+    console.error("Beam assistant request failed", err);
+    return NextResponse.json({ error: "ai_error" }, { status: 502 });
   }
 
   // Persist the exchange (best-effort).

@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { LegalLayout } from "@/components/marketing/LegalLayout";
 import { ContactCard } from "@/components/marketing/ContactCard";
-import { COMPANY, GOVERNING_LAW, GOVERNING_COURTS } from "@/lib/constants";
+import {
+  COMPANY,
+  GOVERNING_LAW,
+  GOVERNING_COURTS,
+  LEGAL_UPDATED,
+} from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Terms of service",
@@ -10,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalLayout title="Terms of service" updated="29 May 2026">
+    <LegalLayout title="Terms of service" updated={LEGAL_UPDATED}>
       <p>
         These terms of service (&quot;Terms&quot;) govern your access to and use
         of Beam, a web application provided by {COMPANY} (&quot;Beam Labs&quot;,
@@ -62,9 +67,22 @@ export default function TermsPage() {
       <p>
         Beam is offered on a paid subscription basis. Prices are shown on our{" "}
         <a href="/pricing">pricing page</a> and are billed in advance on a
-        recurring basis (monthly or annually) through our payment processor,
+        recurring basis (every 1, 3, 6 or 12 months, depending on the plan you
+        choose) through our payment processor,
         Stripe. By subscribing, you authorise us to charge your payment method
         on each renewal date until you cancel. Applicable taxes may be added.
+      </p>
+      <p>
+        Prices are shown in pounds sterling for the United Kingdom and in
+        Canadian dollars for Canada. Each plan covers a set number of devices,
+        meaning browsers signed in to your account at the same time. You can
+        remove a device from your account page to use Beam on another one. An
+        account can hold one subscription at a time.
+      </p>
+      <p>
+        To keep the service reliable, the AI assistant has usage limits
+        (currently 30 messages an hour and 150 a day per account). We may
+        adjust these limits.
       </p>
       <p>
         We may change our prices with reasonable notice. Price changes take
@@ -108,7 +126,9 @@ export default function TermsPage() {
       <h2>9. Termination</h2>
       <p>
         We may suspend or terminate your access if you breach these Terms. You
-        may stop using Beam and delete your account at any time.
+        may stop using Beam and delete your account at any time from your
+        account page. Deleting your account cancels your subscription and
+        permanently removes your notes, todos and assistant messages.
       </p>
 
       <h2>10. Governing law</h2>

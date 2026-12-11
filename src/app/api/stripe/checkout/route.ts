@@ -1,7 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getStripe } from "@/lib/stripe";
-import { createClient } from "@/lib/supabase/server";
-import { PLANS, type PlanId } from "@/lib/constants";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAccount } from "@/lib/account";
+import { hasSubscription } from "@/lib/access";
+import {
+  REGIONS,
+  deviceLabel,
+  parsePlanId,
+  termLabel,
+} from "@/lib/pricing";
 
 export const runtime = "nodejs";
 
@@ -21,62 +28,92 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
   }
 
-  const plan = body.plan as PlanId | undefined;
-  if (!plan || !(plan in PLANS)) {
+  // The browser only names a plan ("gbp-12-1"). The amount always comes from
+  // the price sheet on the server, never from the request.
+  const plan = parsePlanId(typeof body.plan === "string" ? body.plan : null);
+  if (!plan) {
     return NextResponse.json({ error: "invalid_plan" }, { status: 400 });
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   // Logged-out users are sent to sign up first, then back to checkout.
-  if (!user) {
+  const account = await getAccount();
+  if (!account) {
     return NextResponse.json({ error: "auth_required" }, { status: 401 });
   }
+  const { user, profile } = account;
 
-  const priceId = process.env[PLANS[plan].priceEnv];
-  if (!priceId) {
-    return NextResponse.json(
-      { error: "price_not_configured" },
-      { status: 500 }
-    );
+  // One subscription per account. Someone who already has one changes or
+  // cancels it in the billing portal instead of buying a second.
+  if (hasSubscription(profile.subscription_status)) {
+    return NextResponse.json({ error: "already_subscribed" }, { status: 409 });
   }
 
   const stripe = getStripe();
 
   // Reuse the customer if we already have one on the profile, else create it.
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("stripe_customer_id")
-    .eq("id", user.id)
-    .single();
-
-  let customerId = profile?.stripe_customer_id ?? null;
+  // Billing columns are server-only, so the write goes through the service role.
+  let customerId = profile.stripe_customer_id;
   if (!customerId) {
     const customer = await stripe.customers.create({
       email: user.email ?? undefined,
       metadata: { supabase_user_id: user.id },
     });
     customerId = customer.id;
-    await supabase
+    await createAdminClient()
       .from("profiles")
       .update({ stripe_customer_id: customerId })
       .eq("id", user.id);
   }
 
-  const origin = siteUrl(req);
-  const session = await stripe.checkout.sessions.create({
-    mode: "subscription",
-    customer: customerId,
-    client_reference_id: user.id,
-    line_items: [{ price: priceId, quantity: 1 }],
-    allow_promotion_codes: true,
-    success_url: `${origin}/app?checkout=success`,
-    cancel_url: `${origin}/pricing?checkout=cancelled`,
-    subscription_data: { metadata: { supabase_user_id: user.id } },
-  });
+  // One Stripe product, priced inline from the sheet, so there are no price
+  // IDs to keep in step. Set STRIPE_PRODUCT_ID to bill against an existing
+  // product; without it Stripe creates the product from the name below.
+  const productId = process.env.STRIPE_PRODUCT_ID;
+  const description = `${termLabel(plan.term)}, ${deviceLabel(plan.devices)}`;
+  const recurring = {
+    interval: "month" as const,
+    interval_count: plan.term,
+  };
+  const priceData = productId
+    ? {
+        currency: REGIONS[plan.region].currency,
+        unit_amount: plan.amount,
+        recurring,
+        product: productId,
+      }
+    : {
+        currency: REGIONS[plan.region].currency,
+        unit_amount: plan.amount,
+        recurring,
+        product_data: { name: `Beam (${description})` },
+      };
 
-  return NextResponse.json({ url: session.url });
+  const planMetadata = {
+    supabase_user_id: user.id,
+    plan: plan.id,
+    term_months: String(plan.term),
+    devices: String(plan.devices),
+  };
+
+  const origin = siteUrl(req);
+  try {
+    const session = await stripe.checkout.sessions.create({
+      mode: "subscription",
+      customer: customerId,
+      client_reference_id: user.id,
+      line_items: [{ price_data: priceData, quantity: 1 }],
+      allow_promotion_codes: true,
+      success_url: `${origin}/app?checkout=success`,
+      cancel_url: `${origin}/pricing?checkout=cancelled`,
+      metadata: planMetadata,
+      subscription_data: { description, metadata: planMetadata },
+    });
+
+    return NextResponse.json({ url: session.url });
+  } catch (err) {
+    // For example: a customer who already pays in one currency choosing a
+    // plan in the other, which Stripe does not allow on one customer.
+    console.error("Stripe checkout failed", err);
+    return NextResponse.json({ error: "checkout_failed" }, { status: 502 });
+  }
 }

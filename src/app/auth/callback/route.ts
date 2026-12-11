@@ -1,14 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/redirect";
 
 /**
  * PKCE / OAuth code-exchange callback. Used when Supabase returns a `code`
- * (e.g. magic links or the PKCE confirmation flow).
+ * (magic links, the PKCE confirmation flow, and password-reset links that
+ * use Supabase's default email template).
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/app";
+  // Only ever redirect to a path on this site.
+  const next = safeNext(searchParams.get("next"));
 
   if (code) {
     const supabase = await createClient();

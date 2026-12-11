@@ -2,20 +2,74 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Beam looks like the thing it is: a notebook under a desk lamp. Three
+ * colours each have one job, the way they do on a real page.
+ *   amber  the lamp and the highlighter: what Beam is reading, and today
+ *   pen    the ruled lines, and anything written by hand
+ *   red    the margin line, and the top of the calendar
+ */
+/*
+ * Night is the default: a desk after dark with the lamp on. The desk
+ * (--page) is the darkest thing; the app's own page (--bg) sits a step
+ * lighter on top of it, as if the lamp were on it.
+ */
 :root {
-  /* warm beam — dark theme */
-  --bg: #0f1115;
-  --surface: #1a1d24;
-  --surface-2: #22262f;
-  --border: #2a2e37;
-  --text: #e8eaed;
-  --text-muted: #9499a3;
-  --text-faint: #6b7079;
-  --accent: #ffb84d;
-  --accent-hover: #ffc76b;
-  --accent-ink: #1a1205;
-  --success: #4ade80;
-  --danger: #f87171;
+  --page: #0f0e0c;
+  --bg-deep: #141210;
+  --bg: #1b1916;
+  --surface: #24211d;
+  --surface-2: #302c27;
+  /* Hairlines are the text colour at low opacity, never a colour of their own. */
+  --border: rgba(244, 236, 220, 0.09);
+  --border-strong: rgba(244, 236, 220, 0.18);
+  --text: #f4ecdc;
+  --text-hover: #ffffff;
+  --text-muted: #b9ae9c;
+  --text-faint: #91887a;
+  --accent: #ffc247;
+  --accent-strong: #ffc247;
+  --accent-ink: #231703;
+  /* Handwriting at night is chalk-pale rather than ballpoint blue. */
+  --pen: #ecdcb4;
+  --rule: rgba(236, 220, 180, 0.06);
+  --margin: #e0695f;
+  --success: #4cc38a;
+  --danger: #e5484d;
+  /* Sticky notes */
+  --note-yellow: #ffe79a;
+  --note-pink: #ffd3c4;
+  --note-blue: #cfe2f6;
+}
+
+/*
+ * Paper: the same notebook by day. Put class="paper" on <html> to switch the
+ * whole site (the theme switch does this). The class is also used on its own
+ * for the things that are always made of paper, whatever the theme: sticky
+ * notes and the calendar.
+ */
+.paper {
+  --page: #f7f1e5;
+  --bg-deep: #efe7d6;
+  --bg: #f7f1e5;
+  --surface: #fffcf5;
+  --surface-2: #ebe2d0;
+  --border: rgba(38, 30, 20, 0.11);
+  --border-strong: rgba(38, 30, 20, 0.22);
+  --text: #221c15;
+  --text-hover: #3d342a;
+  --text-muted: #5c5246;
+  --text-faint: #7d7265;
+  --accent: #ffc247;
+  /* The same amber, deep enough to read as a small mark on paper. */
+  --accent-strong: #d98a07;
+  --accent-ink: #231703;
+  --pen: #2f4f93;
+  --rule: rgba(47, 79, 147, 0.14);
+  --margin: #d9574c;
+  --success: #1c8f4a;
+  --danger: #cf3a30;
+  color: var(--text);
 }
 
 @layer base {
@@ -30,25 +84,21 @@
   }
 
   body {
-    background-color: var(--bg);
+    background-color: var(--page);
     color: var(--text);
-    font-feature-settings: "cv11", "ss01";
-    letter-spacing: -0.011em;
   }
 
   ::selection {
-    background-color: rgba(255, 184, 77, 0.28);
+    background-color: rgba(255, 194, 71, 0.5);
     color: var(--text);
   }
 
-  /* Calm, brand-tinted focus ring */
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-strong);
     outline-offset: 2px;
     border-radius: 6px;
   }
 
-  /* Custom scrollbars to match the dark surface */
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--surface-2) transparent;
@@ -60,89 +110,205 @@
   *::-webkit-scrollbar-thumb {
     background-color: var(--surface-2);
     border-radius: 999px;
-    border: 3px solid var(--bg);
-  }
-  *::-webkit-scrollbar-thumb:hover {
-    background-color: #2f343e;
+    border: 3px solid var(--page);
   }
 }
 
 @layer components {
-  /* Constrained content column used across marketing pages */
+  /* Content column shared by every marketing page */
   .container-beam {
     width: 100%;
     max-width: 1120px;
     margin-left: auto;
     margin-right: auto;
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
+    padding-left: 24px;
+    padding-right: 24px;
   }
 
-  /* Primary amber button — the beam */
-  .btn-accent {
+  /* Large reading-face headline */
+  .display {
+    font-family: var(--font-newsreader), Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  /* Something written in the margin by hand */
+  .hand {
+    font-family: var(--font-caveat), "Segoe Print", cursive;
+    font-weight: 600;
+    color: var(--pen);
+    line-height: 1.1;
+  }
+
+  /* Primary action: solid ink */
+  .btn-primary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    background-color: var(--accent);
-    color: var(--accent-ink);
+    gap: 8px;
+    background-color: var(--text);
+    color: var(--bg);
     font-weight: 500;
     border-radius: 10px;
-    transition: background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 8px 24px -12px rgba(255, 184, 77, 0.6);
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .btn-accent:hover {
-    background-color: var(--accent-hover);
+  .btn-primary:hover {
+    background-color: var(--text-hover);
   }
-  .btn-accent:active {
-    transform: translateY(1px);
+  .btn-primary:active {
+    transform: scale(0.98);
   }
 
-  /* Ghost / secondary button */
-  .btn-ghost {
+  /* Secondary action: a raised sheet with a hairline */
+  .btn-secondary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    background-color: transparent;
+    gap: 8px;
+    background-color: var(--surface);
     color: var(--text);
     font-weight: 500;
     border-radius: 10px;
-    border: 1px solid var(--border);
-    transition: background-color 0.18s ease, border-color 0.18s ease;
+    border: 1px solid var(--border-strong);
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .btn-ghost:hover {
-    background-color: var(--surface);
-    border-color: #353a45;
+  .btn-secondary:hover {
+    background-color: var(--surface-2);
+  }
+  .btn-secondary:active {
+    transform: scale(0.98);
+  }
+
+  /* Quiet inline link: ink with an underline, no colour of its own */
+  .link {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .link:hover {
+    text-decoration-color: var(--text);
   }
 
   .input-beam {
     width: 100%;
     background-color: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     border-radius: 10px;
     color: var(--text);
-    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .input-beam::placeholder {
     color: var(--text-faint);
   }
   .input-beam:focus {
     outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(255, 184, 77, 0.16);
+    border-color: var(--accent-strong);
   }
 
-  /* Hairline card */
   .card-beam {
     background-color: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: 16px;
+  }
+
+  /*
+   * A sheet lying on the desk: the app window and its fragments. Same paper
+   * as the real app (--bg), so the pictures of it stay true to it.
+   */
+  .sheet {
+    background-color: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(38, 30, 20, 0.05),
+      0 12px 32px -12px rgba(38, 30, 20, 0.18);
+  }
+
+  /*
+   * The signature: a highlighter stroke, drawn by hand. Amber only ever
+   * lands on what Beam is reading, and on today. Keep it to one phrase.
+   */
+  .mark {
+    display: inline-block;
+    white-space: nowrap;
+    line-height: 1;
+    padding: 0.1em 0.2em 0.16em;
+    margin: -0.1em -0.06em -0.16em;
+    color: var(--accent-ink);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cpath fill='%23ffc247' d='M4 9 C30 4 62 7 98 5 C134 3 168 6 196 4 C199 16 197 30 198 43 C199 49 197 53 195 56 C160 59 128 55 96 57 C62 59 32 56 5 58 C2 46 4 34 2 22 C1 17 2 12 4 9 Z'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat;
+    transform: rotate(-1deg);
+  }
+
+  /*
+   * Ruled notebook paper: blue lines every 32px and a red margin line.
+   * Used behind the opening of a page, fading out before the content below.
+   */
+  .ruled {
+    position: relative;
+    isolation: isolate;
+  }
+  .ruled::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: linear-gradient(
+        to right,
+        transparent calc(max(12px, (100vw - 1120px) / 2 - 16px)),
+        var(--margin) calc(max(12px, (100vw - 1120px) / 2 - 16px)),
+        var(--margin) calc(max(12px, (100vw - 1120px) / 2 - 16px) + 1.5px),
+        transparent calc(max(12px, (100vw - 1120px) / 2 - 16px) + 1.5px)
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 31px,
+        var(--rule) 31px,
+        var(--rule) 32px
+      );
+    opacity: 0.9;
+    -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+    pointer-events: none;
+  }
+
+  /* Where one page tears off from the next */
+  .perforation {
+    height: 0;
+    border-top: 2px dotted var(--border-strong);
+  }
+
+  /* A sticky note: a square of coloured paper, slightly askew */
+  .sticky {
+    position: relative;
+    padding: 28px 24px 24px;
+    color: #2a2118;
+    border-radius: 2px 2px 14px 2px;
+    box-shadow: 0 1px 1px rgba(38, 30, 20, 0.08),
+      0 14px 24px -14px rgba(38, 30, 20, 0.35);
+  }
+  /* the strip of tape holding it down */
+  .sticky::before {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    width: 72px;
+    height: 20px;
+    margin-left: -36px;
+    background-color: rgba(255, 252, 245, 0.6);
+    border: 1px solid rgba(38, 30, 20, 0.07);
+    transform: rotate(-2deg);
   }
 
   /* FAQ accordion (native <details>) */
   .faq-chevron {
-    transition: transform 0.2s ease;
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   details[open] .faq-chevron {
     transform: rotate(180deg);
@@ -155,44 +321,72 @@
     display: none;
   }
 
-  /* Readable long-form styling for legal pages */
+  /* Long-form styling for the legal pages */
   .legal-prose {
     color: var(--text-muted);
+    font-size: 16px;
+    line-height: 28px;
+  }
+  .legal-prose table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    margin: 8px 0 24px;
+    border-collapse: collapse;
     font-size: 15px;
-    line-height: 1.75;
+    line-height: 24px;
+  }
+  .legal-prose th,
+  .legal-prose td {
+    padding: 12px 16px 12px 0;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+  }
+  .legal-prose th {
+    color: var(--text);
+    font-weight: 500;
+    border-bottom-color: var(--border-strong);
+    white-space: nowrap;
+  }
+  .legal-prose td:first-child {
+    white-space: nowrap;
   }
   .legal-prose h2 {
     color: var(--text);
-    font-size: 1.25rem;
+    font-size: 20px;
+    line-height: 28px;
     font-weight: 500;
-    letter-spacing: -0.01em;
-    margin-top: 2.5rem;
-    margin-bottom: 0.75rem;
+    margin-top: 40px;
+    margin-bottom: 12px;
   }
   .legal-prose h3 {
     color: var(--text);
-    font-size: 1rem;
+    font-size: 16px;
+    line-height: 24px;
     font-weight: 500;
-    margin-top: 1.75rem;
-    margin-bottom: 0.5rem;
+    margin-top: 28px;
+    margin-bottom: 8px;
   }
   .legal-prose p {
-    margin-bottom: 1rem;
+    margin-bottom: 16px;
   }
   .legal-prose ul {
-    margin: 0.5rem 0 1.25rem;
-    padding-left: 1.25rem;
+    margin: 8px 0 20px;
+    padding-left: 20px;
     list-style: disc;
   }
   .legal-prose li {
-    margin-bottom: 0.4rem;
+    margin-bottom: 8px;
   }
   .legal-prose a {
-    color: var(--accent);
-    text-decoration: none;
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 4px;
   }
   .legal-prose a:hover {
-    color: var(--accent-hover);
+    text-decoration-color: var(--text);
   }
   .legal-prose strong {
     color: var(--text);
@@ -201,51 +395,21 @@
   .legal-prose code {
     background-color: var(--surface-2);
     border-radius: 4px;
-    padding: 0.1rem 0.35rem;
-    font-size: 0.85em;
+    padding: 2px 6px;
+    font-size: 0.875em;
     color: var(--text);
   }
 }
 
-/* The volumetric god-ray for the hero — pure CSS, GPU-friendly */
-.beam-ray {
-  position: absolute;
-  top: -30%;
-  left: 50%;
-  width: 60vw;
-  height: 130vh;
-  transform-origin: top center;
-  transform: translateX(-50%) rotate(8deg);
-  background: conic-gradient(
-    from 180deg at 50% 0%,
-    transparent 0deg,
-    rgba(255, 184, 77, 0.14) 8deg,
-    rgba(255, 184, 77, 0.05) 18deg,
-    transparent 28deg
-  );
-  filter: blur(36px);
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-.beam-halo {
-  position: absolute;
-  border-radius: 9999px;
-  background: radial-gradient(
-    circle,
-    rgba(255, 184, 77, 0.22) 0%,
-    rgba(255, 184, 77, 0.08) 35%,
-    transparent 70%
-  );
-  filter: blur(40px);
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-/* Subtle dotted grid texture for atmosphere */
-.bg-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 28px 28px;
+/* Typing caret and the assistant's "thinking" dots */
+@keyframes caret-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

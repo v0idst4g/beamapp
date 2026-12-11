@@ -125,39 +125,37 @@ export function TodoRail({ date, userId }: { date: string; userId: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between px-4 pt-7">
-        <h2 className="text-xs font-medium uppercase tracking-wider text-text-faint">
-          Todos
-        </h2>
-        <span className="text-xs text-text-faint">
+      <div className="flex items-center justify-between px-6 pt-8">
+        <h2 className="text-sm font-medium text-text-muted">Todos</h2>
+        <span className="font-mono text-xs tabular-nums text-text-faint">
           {open.length} open
         </span>
       </div>
 
       <form onSubmit={addTodo} className="px-4 pt-4">
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-2 focus-within:border-accent">
+        <div className="flex h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 transition-colors duration-150 ease-beam focus-within:border-accent-strong">
           <PlusIcon className="h-4 w-4 shrink-0 text-text-faint" />
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Add a todo"
-            className="w-full bg-transparent text-[13px] text-text outline-none placeholder:text-text-faint"
+            className="w-full bg-transparent text-sm text-text outline-none placeholder:text-text-faint"
           />
         </div>
       </form>
 
-      <div className="mt-3 flex-1 space-y-0.5 overflow-y-auto px-2 pb-6">
+      <div className="mt-3 flex-1 space-y-0.5 overflow-y-auto px-4 pb-6">
         {loading ? (
-          <div className="space-y-2 px-2 pt-2">
+          <div className="space-y-2 pt-2">
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="h-7 animate-pulse rounded-lg bg-surface-2"
+                className="h-8 animate-pulse rounded-lg bg-surface-2"
               />
             ))}
           </div>
         ) : todos.length === 0 ? (
-          <p className="px-2 pt-6 text-center text-[13px] leading-relaxed text-text-faint">
+          <p className="px-2 pt-6 text-sm leading-5 text-text-faint">
             Nothing yet. Add the first thing you want to get done today.
           </p>
         ) : (
@@ -183,7 +181,7 @@ export function TodoRail({ date, userId }: { date: string; userId: string }) {
             ))}
 
             {done.length > 0 && (
-              <div className="px-2 pb-1 pt-4 text-[11px] uppercase tracking-wider text-text-faint">
+              <div className="px-2 pb-2 pt-6 text-xs text-text-faint">
                 Done
               </div>
             )}
@@ -247,33 +245,33 @@ function TodoRow({
         }
       }}
       onDragEnd={onDragEnd}
-      className={`group rounded-lg px-2 py-1.5 transition-colors hover:bg-surface ${
+      className={`group rounded-lg px-2 py-2 transition-colors duration-150 ease-beam hover:bg-surface ${
         isDragging ? "opacity-40" : ""
       }`}
     >
-      <div className="flex items-start gap-2.5">
+      <div className="flex items-start gap-3">
         <button
           onClick={onToggle}
           aria-label={todo.done ? "Mark as not done" : "Mark as done"}
-          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-all ${
+          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors duration-150 ease-beam ${
             todo.done
-              ? "border-accent bg-accent text-accent-ink"
-              : "border-border hover:border-accent/60"
+              ? "border-transparent bg-surface-2 text-text-muted"
+              : "border-border-strong hover:border-text-faint"
           }`}
         >
-          {todo.done && <CheckIcon className="h-3 w-3" strokeWidth={2.5} />}
+          {todo.done && <CheckIcon className="h-3 w-3" strokeWidth={2} />}
         </button>
 
         <button
           onClick={onToggle}
-          className={`flex-1 text-left text-[13px] leading-snug ${
+          className={`flex-1 text-left text-sm leading-5 ${
             todo.done ? "text-text-faint line-through" : "text-text"
           }`}
         >
           {todo.text}
           {todo.due_date && (
             <span
-              className={`ml-2 inline-block rounded px-1.5 py-0.5 text-[10px] ${
+              className={`ml-2 inline-block rounded px-1.5 font-mono text-[11px] leading-5 ${
                 overdue
                   ? "bg-danger/15 text-danger"
                   : "bg-surface-2 text-text-faint"
@@ -285,20 +283,20 @@ function TodoRow({
         </button>
 
         {!todo.done && (
-          <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+          <div className="flex shrink-0 items-center opacity-0 transition-opacity duration-150 ease-beam focus-within:opacity-100 group-hover:opacity-100">
             <button
               onClick={onEditDue}
               aria-label="Set due date"
-              className="rounded p-1 text-text-faint hover:bg-surface-2 hover:text-text"
+              className="rounded p-0.5 text-text-faint transition-colors duration-150 ease-beam hover:bg-surface-2 hover:text-text"
             >
-              <CalendarIcon className="h-3.5 w-3.5" />
+              <CalendarIcon className="h-4 w-4" />
             </button>
             <button
               onClick={onRemove}
               aria-label="Delete todo"
-              className="rounded p-1 text-text-faint hover:bg-surface-2 hover:text-danger"
+              className="rounded p-0.5 text-text-faint transition-colors duration-150 ease-beam hover:bg-surface-2 hover:text-danger"
             >
-              <TrashIcon className="h-3.5 w-3.5" />
+              <TrashIcon className="h-4 w-4" />
             </button>
           </div>
         )}
@@ -306,28 +304,28 @@ function TodoRow({
           <button
             onClick={onRemove}
             aria-label="Delete todo"
-            className="shrink-0 rounded p-1 text-text-faint opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+            className="shrink-0 rounded p-0.5 text-text-faint opacity-0 transition-opacity duration-150 ease-beam hover:text-danger focus-visible:opacity-100 group-hover:opacity-100"
           >
-            <TrashIcon className="h-3.5 w-3.5" />
+            <TrashIcon className="h-4 w-4" />
           </button>
         )}
       </div>
 
       {editingDue && (
-        <div className="mt-2 flex items-center gap-2 pl-6">
+        <div className="mt-2 flex items-center gap-2 pl-7">
           <input
             type="date"
             defaultValue={todo.due_date ?? ""}
             onChange={(e) => onSetDue(e.target.value || null)}
-            className="rounded-md border border-border bg-surface px-2 py-1 text-[12px] text-text outline-none focus:border-accent"
+            className="h-8 rounded-lg border border-border-strong bg-surface px-2 text-xs text-text outline-none focus:border-accent-strong"
           />
           {todo.due_date && (
             <button
               onClick={() => onSetDue(null)}
               aria-label="Clear due date"
-              className="rounded p-1 text-text-faint hover:text-danger"
+              className="rounded p-0.5 text-text-faint transition-colors duration-150 ease-beam hover:text-danger"
             >
-              <CloseIcon className="h-3.5 w-3.5" />
+              <CloseIcon className="h-4 w-4" />
             </button>
           )}
         </div>

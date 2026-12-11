@@ -14,14 +14,18 @@ export function LegalLayout({
   return (
     <>
       <Nav />
-      <main className="container-beam max-w-3xl pb-28 pt-32">
-        <h1 className="text-3xl font-medium tracking-tight text-text sm:text-4xl">
-          {title}
-        </h1>
-        {updated && (
-          <p className="mt-3 text-sm text-text-faint">Last updated {updated}</p>
-        )}
-        <div className="legal-prose mt-10">{children}</div>
+      <main className="container-beam pb-24 pt-32 lg:pb-32 lg:pt-40">
+        <div className="max-w-2xl">
+          <h1 className="display text-[40px] leading-[44px] text-text sm:text-[56px] sm:leading-[60px]">
+            {title}
+          </h1>
+          {updated && (
+            <p className="mt-4 font-mono text-xs text-text-faint">
+              Last updated {updated}
+            </p>
+          )}
+          <div className="legal-prose mt-12">{children}</div>
+        </div>
       </main>
       <Footer />
     </>

@@ -8,22 +8,32 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // The desk the pages lie on (marketing pages); the app's page is `bg`.
+        page: "var(--page)",
         bg: "var(--bg)",
+        "bg-deep": "var(--bg-deep)",
         surface: "var(--surface)",
         "surface-2": "var(--surface-2)",
         border: "var(--border)",
+        "border-strong": "var(--border-strong)",
         text: "var(--text)",
         "text-muted": "var(--text-muted)",
         "text-faint": "var(--text-faint)",
         accent: "var(--accent)",
-        "accent-hover": "var(--accent-hover)",
+        "accent-strong": "var(--accent-strong)",
         "accent-ink": "var(--accent-ink)",
+        pen: "var(--pen)",
+        redline: "var(--margin)",
         success: "var(--success)",
         danger: "var(--danger)",
       },
       fontFamily: {
         sans: ["var(--font-geist-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
+        // Reading face: large headlines and the note itself.
+        serif: ["var(--font-newsreader)", "Georgia", "serif"],
+        // Handwriting, for the few notes written in the margin.
+        hand: ["var(--font-caveat)", "Segoe Print", "cursive"],
       },
       borderRadius: {
         DEFAULT: "8px",
@@ -34,29 +44,18 @@ const config: Config = {
       maxWidth: {
         content: "1120px",
       },
+      transitionTimingFunction: {
+        beam: "cubic-bezier(0.22, 1, 0.36, 1)",
+      },
       keyframes: {
-        "beam-drift": {
-          "0%, 100%": { transform: "translateX(-2%) rotate(8deg)", opacity: "0.55" },
-          "50%": { transform: "translateX(2%) rotate(8deg)", opacity: "0.8" },
-        },
-        "halo-pulse": {
-          "0%, 100%": { opacity: "0.5", transform: "scale(1)" },
-          "50%": { opacity: "0.8", transform: "scale(1.04)" },
-        },
         "fade-up": {
-          "0%": { opacity: "0", transform: "translateY(12px)" },
+          "0%": { opacity: "0", transform: "translateY(8px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-        "caret-blink": {
-          "0%, 100%": { opacity: "1" },
-          "50%": { opacity: "0" },
         },
       },
       animation: {
-        "beam-drift": "beam-drift 8s ease-in-out infinite",
-        "halo-pulse": "halo-pulse 8s ease-in-out infinite",
-        "fade-up": "fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards",
-        "caret-blink": "caret-blink 1.1s step-end infinite",
+        // The one entrance on load.
+        "fade-up": "fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both",
       },
     },
   },

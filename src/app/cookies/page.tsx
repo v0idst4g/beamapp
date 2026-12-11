@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalLayout } from "@/components/marketing/LegalLayout";
 import { ContactCard } from "@/components/marketing/ContactCard";
 import { CookieSettingsButton } from "@/components/CookieSettingsButton";
-import { COMPANY } from "@/lib/constants";
+import { COMPANY, LEGAL_UPDATED } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Cookie policy",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function CookiesPage() {
   return (
-    <LegalLayout title="Cookie policy" updated="29 May 2026">
+    <LegalLayout title="Cookie policy" updated={LEGAL_UPDATED}>
       <p>
         This policy explains how {COMPANY} uses cookies and similar technologies
         on Beam, and the choices you have. It should be read together with our{" "}
@@ -27,33 +27,73 @@ export default function CookiesPage() {
       </p>
 
       <h2>The cookies we use</h2>
-      <p>We keep this short, because Beam uses very few:</p>
-      <ul>
-        <li>
-          <strong>Strictly necessary.</strong> Used to sign you in, keep you
-          logged in (Supabase authentication), and process subscription payments
-          (Stripe). The site can&apos;t work without these, so they don&apos;t
-          require consent.
-        </li>
-        <li>
-          <strong>Analytics (optional).</strong> If enabled, these help us
-          understand how Beam is used so we can improve it. They are{" "}
-          <strong>off unless you opt in</strong>.
-        </li>
-        <li>
-          <strong>Marketing (optional).</strong> Used to measure or personalise
-          any future marketing. They are <strong>off unless you opt in</strong>.
-        </li>
-      </ul>
       <p>
-        We store your consent choice for 12 months. We do not use cookies to
-        sell your personal information.
+        Beam uses very few, and all of them are strictly necessary: the site
+        can&apos;t work without them, so they don&apos;t require consent.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>What it is for</th>
+            <th>How long it lasts</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <code>sb-…-auth-token</code>
+            </td>
+            <td>
+              Set by Supabase, our sign-in provider. Keeps you logged in.
+            </td>
+            <td>Until you log out or it expires</td>
+          </tr>
+          <tr>
+            <td>
+              <code>beam_device</code>
+            </td>
+            <td>
+              Recognises this browser as one of the devices your plan covers.
+            </td>
+            <td>Up to 400 days, or until you log out or remove the device</td>
+          </tr>
+          <tr>
+            <td>
+              <code>beam_cookie_consent</code>
+            </td>
+            <td>
+              Remembers the cookie choice you made in the banner. Kept as a
+              cookie and in local storage.
+            </td>
+            <td>12 months</td>
+          </tr>
+          <tr>
+            <td>
+              <code>beam_theme</code>
+            </td>
+            <td>
+              Remembers whether you chose the night or paper theme. Kept in
+              local storage only.
+            </td>
+            <td>Until you clear it</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        <strong>
+          Beam does not currently set any analytics or marketing cookies.
+        </strong>{" "}
+        The banner still offers those two categories so that, if we ever add
+        such tools, they stay <strong>off unless you opt in</strong>. If that
+        changes, this page will list them. We do not use cookies to sell your
+        personal information.
       </p>
 
       <h2>Managing your choices</h2>
       <p>
         You can change your preferences at any time:{" "}
-        <CookieSettingsButton className="text-accent hover:text-accent-hover">
+        <CookieSettingsButton className="link">
           open cookie settings
         </CookieSettingsButton>
         . You can also block or delete cookies in your browser settings, though
@@ -101,10 +141,11 @@ export default function CookiesPage() {
 
       <h2>Third parties</h2>
       <p>
-        Some necessary cookies are set by the providers that run core parts of
-        Beam — <strong>Supabase</strong> (authentication) and{" "}
-        <strong>Stripe</strong> (payments and fraud prevention). These process
-        data on our behalf to deliver the service.
+        The sign-in cookie is set by <strong>Supabase</strong>, which handles
+        authentication on our behalf. When you pay, you leave Beam for a
+        checkout page hosted by <strong>Stripe</strong>, which sets its own
+        cookies there for payments and fraud prevention; those are covered by
+        Stripe&apos;s cookie policy rather than this one.
       </p>
 
       <h2>Changes</h2>

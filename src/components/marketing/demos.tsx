@@ -3,55 +3,58 @@
 import { useEffect, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "motion/react";
 import { BeamMark } from "@/components/Logo";
-import { CheckIcon, SendIcon } from "@/components/icons";
+import { SendIcon } from "@/components/icons";
+import { Fragment, NoteHeader, TodoRailPreview } from "./AppParts";
+import {
+  DAY_LABEL,
+  NOTE_PARAGRAPHS,
+  TODOS,
+  QUESTION,
+  REPLY,
+  type DemoTodo,
+} from "./day";
+
+/*
+ * Three fragments of the app, each showing one thing it does. Each plays
+ * once when it scrolls into view and then holds its final state; with
+ * reduced motion it shows the final state straight away. Nothing loops.
+ */
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/* ------------------------------------------------------------------ */
-/* 1. Capture — a note types itself, then splits into clean todos      */
-/* ------------------------------------------------------------------ */
+function Caret() {
+  return (
+    <span
+      className="ml-px inline-block h-[1.1em] w-px translate-y-[0.2em] bg-text"
+      style={{ animation: "caret-blink 1.1s step-end infinite" }}
+    />
+  );
+}
 
-const CAPTURE_TEXT =
-  "Pull together the Harbor proposal, send Maya the figures, and book the team lunch.";
+/* 1. Write: the note is typed, and the save state follows it. */
 
-const CAPTURE_TODOS = [
-  "Pull together the Harbor proposal",
-  "Send Maya the figures",
-  "Book the team lunch",
-];
+const WRITE_TEXT = NOTE_PARAGRAPHS[0];
 
-export function CaptureDemo() {
+export function WriteDemo() {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { amount: 0.45 });
+  const inView = useInView(ref, { once: true, amount: 0.5 });
   const reduced = useReducedMotion();
   const [typed, setTyped] = useState(0);
-  const [split, setSplit] = useState(0);
+  const done = typed >= WRITE_TEXT.length;
 
   useEffect(() => {
     if (reduced) {
-      setTyped(CAPTURE_TEXT.length);
-      setSplit(CAPTURE_TODOS.length);
+      setTyped(WRITE_TEXT.length);
       return;
     }
     if (!inView) return;
     let cancelled = false;
     (async () => {
-      while (!cancelled) {
-        setTyped(0);
-        setSplit(0);
-        await sleep(500);
-        for (let i = 0; i <= CAPTURE_TEXT.length; i++) {
-          if (cancelled) return;
-          setTyped(i);
-          await sleep(26);
-        }
-        await sleep(650);
-        for (let i = 1; i <= CAPTURE_TODOS.length; i++) {
-          if (cancelled) return;
-          setSplit(i);
-          await sleep(420);
-        }
-        await sleep(2600);
+      await sleep(400);
+      for (let i = 1; i <= WRITE_TEXT.length; i++) {
+        if (cancelled) return;
+        setTyped(i);
+        await sleep(24);
       }
     })();
     return () => {
@@ -61,84 +64,52 @@ export function CaptureDemo() {
 
   return (
     <div ref={ref}>
-    <DemoFrame>
-      <div className="grid h-full grid-cols-[1fr_200px]">
-        <div className="px-6 py-5">
-          <div className="text-xs text-text-faint">Thursday, 29 May</div>
-          <p className="mt-4 min-h-[72px] text-[13.5px] leading-relaxed text-text-muted">
-            {CAPTURE_TEXT.slice(0, typed)}
-            {typed < CAPTURE_TEXT.length && (
-              <span className="ml-px inline-block h-4 w-px translate-y-0.5 bg-accent align-middle animate-caret-blink" />
-            )}
-          </p>
-        </div>
-        <div className="border-l border-border bg-surface/40 px-3 py-5">
-          <div className="text-xs font-medium uppercase tracking-wider text-text-faint">
-            Today
-          </div>
-          <div className="mt-3 space-y-1.5">
-            {CAPTURE_TODOS.map((t, i) => (
-              <div
-                key={t}
-                className="flex items-start gap-2 rounded-lg px-2 py-1.5 transition-all duration-500"
-                style={{
-                  opacity: i < split ? 1 : 0,
-                  transform: i < split ? "translateY(0)" : "translateY(6px)",
-                }}
-              >
-                <span className="mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] border border-border" />
-                <span className="text-[12px] leading-snug text-text">{t}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </DemoFrame>
+      <Fragment className="h-[240px] px-6 pt-8 sm:px-8">
+        <NoteHeader
+          date={DAY_LABEL}
+          status={typed === 0 ? "" : done ? "Saved" : "Saving…"}
+        />
+        <p className="mt-6 font-serif text-[18px] leading-8 text-text">
+          {WRITE_TEXT.slice(0, typed)}
+          {!done && <Caret />}
+        </p>
+      </Fragment>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* 2. Context-aware AI — Beam replies, referencing a real todo         */
-/* ------------------------------------------------------------------ */
+/* 2. Ask: the assistant open beside the note, answering from the page. */
 
-const AI_REPLY =
-  "You've moved “write proposal” three days running. It's your only hard deadline this week — want to start there for 25 minutes?";
-
-export function AIDemo() {
+export function AskDemo() {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { amount: 0.45 });
+  const inView = useInView(ref, { once: true, amount: 0.5 });
   const reduced = useReducedMotion();
-  const [showUser, setShowUser] = useState(false);
+  const [asked, setAsked] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [typed, setTyped] = useState(0);
 
   useEffect(() => {
     if (reduced) {
-      setShowUser(true);
-      setThinking(false);
-      setTyped(AI_REPLY.length);
+      setAsked(true);
+      setTyped(REPLY.length);
       return;
     }
     if (!inView) return;
     let cancelled = false;
     (async () => {
-      while (!cancelled) {
-        setShowUser(false);
-        setThinking(false);
-        setTyped(0);
-        await sleep(600);
-        setShowUser(true);
-        await sleep(700);
-        setThinking(true);
-        await sleep(1100);
-        setThinking(false);
-        for (let i = 0; i <= AI_REPLY.length; i++) {
-          if (cancelled) return;
-          setTyped(i);
-          await sleep(18);
-        }
-        await sleep(3000);
+      await sleep(500);
+      if (cancelled) return;
+      setAsked(true);
+      await sleep(500);
+      if (cancelled) return;
+      setThinking(true);
+      await sleep(900);
+      if (cancelled) return;
+      setThinking(false);
+      for (let i = 1; i <= REPLY.length; i++) {
+        if (cancelled) return;
+        setTyped(i);
+        await sleep(14);
       }
     })();
     return () => {
@@ -148,174 +119,117 @@ export function AIDemo() {
 
   return (
     <div ref={ref}>
-    <DemoFrame>
-      <div className="flex h-full flex-col">
-        <div className="flex items-center gap-2 border-b border-border px-5 py-3.5">
-          <BeamMark className="h-5 w-5" />
-          <span className="text-[13px] font-medium text-text">Beam</span>
-          <span className="ml-auto text-xs text-text-faint">
-            with today&apos;s context
-          </span>
+      <Fragment className="grid h-[440px] sm:grid-cols-[1fr_320px]">
+        {/* the note, behind the open panel */}
+        <div className="hidden px-6 pt-8 sm:block">
+          <NoteHeader date={DAY_LABEL} status="Saved" />
+          <div className="mt-6 space-y-4 font-serif text-[16px] leading-7 text-text-muted">
+            {NOTE_PARAGRAPHS.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-1 flex-col justify-end gap-3 px-5 py-4">
-          <div
-            className="self-end rounded-2xl rounded-br-sm bg-surface-2 px-3.5 py-2 text-[12.5px] text-text transition-all duration-300"
-            style={{
-              opacity: showUser ? 1 : 0,
-              transform: showUser ? "translateY(0)" : "translateY(6px)",
-            }}
-          >
-            What should I focus on today?
+
+        {/* the Beam panel */}
+        <div className="flex min-h-0 flex-col border-border bg-surface sm:border-l">
+          <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
+            <BeamMark className="h-6 w-6" />
+            <div>
+              <div className="text-sm font-medium leading-5 text-text">Beam</div>
+              <div className="text-xs leading-4 text-text-faint">
+                sees your note &amp; todos for {DAY_LABEL}
+              </div>
+            </div>
           </div>
 
-          {thinking ? (
-            <div className="flex items-center gap-1.5 self-start rounded-2xl rounded-bl-sm border border-border bg-surface px-3.5 py-3">
-              {[0, 1, 2].map((i) => (
-                <span
-                  key={i}
-                  className="h-1.5 w-1.5 rounded-full bg-text-faint"
-                  style={{
-                    animation: "caret-blink 1s ease-in-out infinite",
-                    animationDelay: `${i * 0.18}s`,
-                  }}
-                />
-              ))}
+          <div className="flex min-h-0 flex-1 flex-col justify-end gap-3 px-4 py-4">
+            <div
+              className="max-w-[85%] self-end rounded-xl rounded-br-[4px] bg-surface-2 px-3 py-2 text-sm leading-5 text-text transition-[opacity,transform] duration-300 ease-beam"
+              style={{
+                opacity: asked ? 1 : 0,
+                transform: asked ? "translateY(0)" : "translateY(6px)",
+              }}
+            >
+              {QUESTION}
             </div>
-          ) : (
-            typed > 0 && (
-              <div className="max-w-[88%] self-start rounded-2xl rounded-bl-sm border border-border bg-surface px-3.5 py-2.5 text-[12.5px] leading-relaxed text-text">
-                {AI_REPLY.slice(0, typed)}
-                {typed < AI_REPLY.length && (
-                  <span className="ml-px inline-block h-3.5 w-px translate-y-0.5 bg-accent align-middle" />
-                )}
+
+            {thinking && (
+              <div className="flex h-9 items-center gap-1.5 self-start rounded-xl rounded-bl-[4px] border border-border bg-bg px-3">
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className="h-1.5 w-1.5 rounded-full bg-text-faint"
+                    style={{
+                      animation: "caret-blink 1s ease-in-out infinite",
+                      animationDelay: `${i * 0.18}s`,
+                    }}
+                  />
+                ))}
               </div>
-            )
-          )}
-        </div>
-        <div className="flex items-center gap-2 border-t border-border px-4 py-3">
-          <div className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-[12px] text-text-faint">
-            Ask Beam about your day…
+            )}
+
+            {typed > 0 && (
+              <div className="max-w-[92%] self-start rounded-xl rounded-bl-[4px] border border-border bg-bg px-3 py-2 text-sm leading-5 text-text">
+                {REPLY.slice(0, typed)}
+              </div>
+            )}
           </div>
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-ink">
-            <SendIcon className="h-4 w-4" />
-          </span>
+
+          <div className="shrink-0 border-t border-border p-3">
+            <div className="flex items-center gap-2 rounded-2xl border border-border-strong bg-bg p-2 pl-3">
+              <span className="flex-1 text-sm text-text-faint">
+                Ask about today
+              </span>
+              <span className="flex h-8 w-8 items-center justify-center rounded bg-text text-bg">
+                <SendIcon className="h-4 w-4" />
+              </span>
+            </div>
+          </div>
         </div>
-      </div>
-    </DemoFrame>
+      </Fragment>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* 3. One calm page — a todo checks off with a soft amber tick         */
-/* ------------------------------------------------------------------ */
+/* 3. Todos: one gets checked off and drops into Done. */
 
-const CALM_TODOS = [
-  "Write the Harbor proposal",
-  "Send Maya revised figures",
-  "Review scope with Ben",
-];
-
-export function CalmPageDemo() {
+export function TodosDemo() {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { amount: 0.45 });
+  const inView = useInView(ref, { once: true, amount: 0.6 });
   const reduced = useReducedMotion();
-  const [checked, setChecked] = useState<number>(-1);
+  const [todos, setTodos] = useState<DemoTodo[]>(TODOS);
 
   useEffect(() => {
+    const check = () =>
+      setTodos((prev) =>
+        prev.map((t, i) => (i === 1 ? { ...t, done: true } : t))
+      );
     if (reduced) {
-      setChecked(0);
+      check();
       return;
     }
     if (!inView) return;
-    let cancelled = false;
-    (async () => {
-      let idx = 0;
-      while (!cancelled) {
-        setChecked(-1);
-        await sleep(1400);
-        setChecked(idx);
-        await sleep(2600);
-        idx = (idx + 1) % CALM_TODOS.length;
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    const timer = setTimeout(check, 1200);
+    return () => clearTimeout(timer);
   }, [inView, reduced]);
 
   return (
     <div ref={ref}>
-    <DemoFrame>
-      <div className="grid h-full grid-cols-[36px_1fr_188px]">
-        <div className="flex flex-col items-center gap-2 border-r border-border py-4">
-          {["29", "28", "27"].map((d, i) => (
-            <div
-              key={d}
-              className={`flex h-7 w-7 items-center justify-center rounded-lg text-[11px] ${
-                i === 0
-                  ? "bg-accent/15 text-accent ring-1 ring-accent/30"
-                  : "text-text-faint"
-              }`}
-            >
-              {d}
-            </div>
-          ))}
-        </div>
-        <div className="px-5 py-5">
-          <div className="text-xs text-text-faint">Thursday, 29 May</div>
-          <p className="mt-3 text-[12.5px] leading-relaxed text-text-muted">
-            Morning is for the proposal. Keep the afternoon clear for deep work
-            and the 3pm call with Maya.
-          </p>
-        </div>
-        <div className="border-l border-border bg-surface/40 px-3 py-5">
-          <div className="text-xs font-medium uppercase tracking-wider text-text-faint">
-            Today
-          </div>
-          <div className="mt-3 space-y-1">
-            {CALM_TODOS.map((t, i) => {
-              const isDone = checked === i;
-              return (
-                <div
-                  key={t}
-                  className="flex items-start gap-2 rounded-lg px-2 py-1.5"
-                >
-                  <span
-                    className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] border transition-all duration-300 ${
-                      isDone
-                        ? "scale-110 border-accent bg-accent text-accent-ink"
-                        : "border-border"
-                    }`}
-                  >
-                    {isDone && (
-                      <CheckIcon className="h-2.5 w-2.5" strokeWidth={3} />
-                    )}
-                  </span>
-                  <span
-                    className={`text-[12px] leading-snug transition-colors duration-300 ${
-                      isDone ? "text-text-faint line-through" : "text-text"
-                    }`}
-                  >
-                    {t}
-                  </span>
-                </div>
-              );
-            })}
+      {/* The page as the app lays it out: the note, with the todos beside it
+          on the right. On small screens only the todos are shown. */}
+      <Fragment className="grid min-h-[360px] sm:grid-cols-[1fr_300px]">
+        <div className="hidden px-6 pt-8 sm:block">
+          <NoteHeader date={DAY_LABEL} status="Saved" />
+          <div className="mt-6 space-y-4 font-serif text-[16px] leading-7 text-text-muted">
+            {NOTE_PARAGRAPHS.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
           </div>
         </div>
-      </div>
-    </DemoFrame>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-
-function DemoFrame({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="h-[300px] overflow-hidden rounded-xl border border-border bg-bg shadow-[0_30px_90px_-40px_rgba(0,0,0,0.8)]">
-      {children}
+        <div className="border-border sm:border-l">
+          <TodoRailPreview todos={todos} />
+        </div>
+      </Fragment>
     </div>
   );
 }

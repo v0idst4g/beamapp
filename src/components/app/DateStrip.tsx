@@ -14,7 +14,7 @@ export function DateStrip({
   const days = recentDays(today, 14);
 
   return (
-    <aside className="hidden w-16 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-border py-5 md:flex">
+    <aside className="hidden w-16 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-border py-4 md:flex">
       {days.map((d) => {
         const isSelected = d === selected;
         const date = dateKeyToDate(d);
@@ -25,18 +25,22 @@ export function DateStrip({
             key={d}
             onClick={() => onSelect(d)}
             title={relativeLabel(d, today)}
-            className={`flex h-12 w-12 flex-col items-center justify-center rounded-xl text-center transition-colors ${
+            aria-current={isSelected ? "date" : undefined}
+            className={`relative flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl text-center transition-colors duration-150 ease-beam ${
               isSelected
-                ? "bg-accent/15 text-accent ring-1 ring-accent/30"
+                ? "bg-accent text-accent-ink"
                 : "text-text-faint hover:bg-surface hover:text-text-muted"
             }`}
           >
-            <span className="text-[10px] uppercase tracking-wide">
+            <span className="text-[11px] leading-4">
               {date.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2)}
             </span>
-            <span className="text-sm font-medium leading-tight">{dayNum}</span>
-            {isToday && (
-              <span className="mt-0.5 h-1 w-1 rounded-full bg-accent" />
+            <span className="text-sm font-medium leading-4 tabular-nums">
+              {dayNum}
+            </span>
+            {/* Today keeps a small marker when another day is selected. */}
+            {isToday && !isSelected && (
+              <span className="absolute bottom-1 h-1 w-1 rounded-full bg-accent-strong" />
             )}
           </button>
         );

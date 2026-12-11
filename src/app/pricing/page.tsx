@@ -7,30 +7,27 @@ import { PricingPlans } from "@/components/marketing/PricingPlans";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "One simple plan for Beam — £14.99 per month or £49.99 per year. Cancel anytime.",
+    "Beam pricing by length and number of devices, in pounds for the UK and Canadian dollars for Canada. Cancel anytime.",
 };
 
 export default function PricingPage() {
   return (
     <>
       <Nav />
-      <main className="relative overflow-hidden pb-28 pt-32">
-        <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
-          <div className="beam-halo left-1/2 top-0 h-[360px] w-[620px] -translate-x-1/2 animate-halo-pulse" />
-        </div>
-        <div className="container-beam">
-          <div className="mx-auto max-w-2xl text-center">
-            <h1 className="text-balance text-4xl font-medium tracking-tight text-text sm:text-5xl">
-              Simple pricing for a calmer day
+      <main className="container-beam pb-24 pt-32 lg:pb-32 lg:pt-40">
+        <div className="grid gap-12 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-4">
+            <h1 className="display text-[40px] leading-[44px] text-text sm:text-[56px] sm:leading-[60px]">
+              Pricing
             </h1>
-            <p className="mt-5 text-base leading-relaxed text-text-muted sm:text-lg">
-              Everything Beam does, for one clear price. Pay monthly, or save
-              with annual. No tiers, no add-ons, no surprises.
+            <p className="mt-4 max-w-sm text-lg leading-7 text-text-muted">
+              Pick how long to pay for and how many devices you use. Every
+              plan has everything in it, and longer terms cost less per month.
             </p>
           </div>
 
-          <div className="mt-14">
-            <Suspense fallback={<div className="h-[420px]" />}>
+          <div className="lg:col-span-8">
+            <Suspense fallback={<div className="h-[520px]" />}>
               <PricingPlans />
             </Suspense>
           </div>

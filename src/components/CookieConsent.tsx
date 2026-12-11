@@ -50,13 +50,13 @@ function Toggle({
       aria-checked={on}
       disabled={disabled}
       onClick={() => !disabled && onChange(!on)}
-      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
-        on ? "bg-accent" : "bg-surface-2"
+      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-150 ease-beam ${
+        on ? "bg-text" : "bg-surface-2"
       } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
     >
       <span
-        className={`absolute top-0.5 h-4 w-4 rounded-full transition-transform ${
-          on ? "translate-x-4 bg-accent-ink" : "translate-x-0.5 bg-text-faint"
+        className={`absolute left-0 top-0.5 h-4 w-4 rounded-full transition-transform duration-150 ease-beam ${
+          on ? "translate-x-[18px] bg-bg" : "translate-x-0.5 bg-text-faint"
         }`}
       />
     </button>
@@ -74,7 +74,16 @@ export function CookieConsent() {
     setMounted(true);
     const existing = getConsent();
     if (!existing) {
-      setVisible(true);
+      // A browser sending the Global Privacy Control signal has already
+      // answered: record "reject non-essential" and don't ask. The cookie
+      // policy promises this. Cookie settings can still be opened by hand.
+      const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean })
+        .globalPrivacyControl;
+      if (gpc) {
+        saveConsent({ analytics: false, marketing: false });
+      } else {
+        setVisible(true);
+      }
     } else {
       setAnalytics(existing.analytics);
       setMarketing(existing.marketing);
@@ -110,18 +119,15 @@ export function CookieConsent() {
       role="dialog"
       aria-label="Cookie consent"
       aria-modal="false"
-      className="fixed bottom-4 left-4 right-4 z-[60] mx-auto max-w-md rounded-2xl border border-border bg-surface p-5 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.85)] sm:right-auto"
+      className="fixed bottom-4 left-4 right-4 z-[60] mx-auto max-w-md rounded-2xl border border-border-strong bg-surface p-5 sm:right-auto"
     >
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="text-sm font-medium text-text">We value your privacy</h2>
-        <span className="h-2 w-2 translate-y-1.5 rounded-full bg-accent shadow-[0_0_10px_2px_rgba(255,184,77,0.5)]" />
-      </div>
+      <h2 className="text-sm font-medium leading-5 text-text">Cookies</h2>
 
-      <p className="mt-2 text-[13px] leading-relaxed text-text-muted">
-        We use cookies that are strictly necessary to run Beam, and — only with
-        your consent — optional ones to understand usage. You can accept all,
-        reject non-essential, or choose. See our{" "}
-        <Link href="/cookies" className="text-accent hover:text-accent-hover">
+      <p className="mt-2 text-[13px] leading-5 text-text-muted">
+        Beam uses the cookies it needs to sign you in and take payments.
+        Analytics and marketing cookies stay off unless you turn them on. See
+        the{" "}
+        <Link href="/cookies" className="link">
           cookie policy
         </Link>
         .
@@ -148,10 +154,10 @@ export function CookieConsent() {
                   }
                 />
                 <div>
-                  <div className="text-[13px] font-medium text-text">
+                  <div className="text-[13px] font-medium leading-5 text-text">
                     {cat.label}
                   </div>
-                  <div className="text-[12px] leading-snug text-text-faint">
+                  <div className="text-xs leading-4 text-text-faint">
                     {cat.desc}
                   </div>
                 </div>
@@ -162,23 +168,23 @@ export function CookieConsent() {
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button onClick={acceptAll} className="btn-accent px-4 py-2 text-[13px]">
+        <button onClick={acceptAll} className="btn-primary h-9 px-4 text-[13px]">
           Accept all
         </button>
-        <button onClick={rejectAll} className="btn-ghost px-4 py-2 text-[13px]">
+        <button onClick={rejectAll} className="btn-secondary h-9 px-4 text-[13px]">
           Reject non-essential
         </button>
         {showPrefs ? (
           <button
             onClick={savePrefs}
-            className="px-3 py-2 text-[13px] text-text-muted transition-colors hover:text-text"
+            className="h-9 px-3 text-[13px] text-text-muted transition-colors duration-150 ease-beam hover:text-text"
           >
             Save choices
           </button>
         ) : (
           <button
             onClick={() => setShowPrefs(true)}
-            className="px-3 py-2 text-[13px] text-text-muted transition-colors hover:text-text"
+            className="h-9 px-3 text-[13px] text-text-muted transition-colors duration-150 ease-beam hover:text-text"
           >
             Manage
           </button>

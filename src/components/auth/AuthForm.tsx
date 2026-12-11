@@ -4,20 +4,27 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { safeNext } from "@/lib/redirect";
 import { Logo } from "@/components/Logo";
-import { ArrowRightIcon } from "@/components/icons";
+import { MailIcon } from "@/components/icons";
 
 type Mode = "login" | "signup";
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/app";
+  // `next` comes from the URL: only ever follow it to a path on this site.
+  const next = safeNext(params.get("next"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // An emailed link that had expired or been used sends people back here.
+  const [error, setError] = useState<string | null>(
+    params.get("error") === "confirmation_failed"
+      ? "That link has expired or was already used. Log in, or ask for a new one."
+      : null
+  );
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   const isSignup = mode === "signup";
@@ -68,20 +75,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   if (sentTo) {
     return (
-      <div className="text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_12px_2px_rgba(255,184,77,0.6)]" />
-        </div>
-        <h1 className="mt-6 text-xl font-medium text-text">Check your inbox</h1>
-        <p className="mt-2 text-sm leading-relaxed text-text-muted">
+      <div>
+        <MailIcon className="h-5 w-5 text-text-faint" />
+        <h1 className="mt-4 text-xl font-medium leading-7 text-text">
+          Check your inbox
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-text-muted">
           We sent a confirmation link to{" "}
-          <span className="text-text">{sentTo}</span>. Click it to finish
-          setting up your Beam.
+          <span className="text-text">{sentTo}</span>. Open it to finish
+          setting up your account.
         </p>
-        <Link
-          href="/login"
-          className="mt-6 inline-block text-sm text-accent hover:text-accent-hover"
-        >
+        <Link href="/login" className="link mt-6 inline-block text-sm">
           Back to log in
         </Link>
       </div>
@@ -90,21 +94,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <div>
-      <div className="flex justify-center">
-        <Logo />
-      </div>
-      <h1 className="mt-8 text-center text-2xl font-medium tracking-tight text-text">
-        {isSignup ? "Create your Beam" : "Welcome back"}
+      <Logo />
+      <h1 className="mt-8 text-xl font-medium leading-7 text-text">
+        {isSignup ? "Create your account" : "Log in"}
       </h1>
-      <p className="mt-2 text-center text-sm text-text-muted">
-        {isSignup
-          ? "Start your calmer day in under a minute."
-          : "Log in to your calm daily workspace."}
-      </p>
 
-      <form onSubmit={onSubmit} className="mt-8 space-y-4">
+      <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <div>
-          <label htmlFor="email" className="mb-1.5 block text-sm text-text-muted">
+          <label
+            htmlFor="email"
+            className="mb-2 block text-sm leading-5 text-text-muted"
+          >
             Email
           </label>
           <input
@@ -114,17 +114,27 @@ export function AuthForm({ mode }: { mode: Mode }) {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="input-beam px-3.5 py-2.5 text-sm"
+            className="input-beam h-10 px-3 text-sm"
             placeholder="you@example.com"
           />
         </div>
         <div>
-          <label
-            htmlFor="password"
-            className="mb-1.5 block text-sm text-text-muted"
-          >
-            Password
-          </label>
+          <div className="mb-2 flex items-baseline justify-between">
+            <label
+              htmlFor="password"
+              className="block text-sm leading-5 text-text-muted"
+            >
+              Password
+            </label>
+            {!isSignup && (
+              <Link
+                href="/forgot-password"
+                className="text-sm leading-5 text-text-faint transition-colors duration-150 ease-beam hover:text-text"
+              >
+                Forgot password?
+              </Link>
+            )}
+          </div>
           <input
             id="password"
             type="password"
@@ -133,13 +143,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="input-beam px-3.5 py-2.5 text-sm"
-            placeholder={isSignup ? "At least 8 characters" : "Your password"}
+            className="input-beam h-10 px-3 text-sm"
+            placeholder={isSignup ? "At least 8 characters" : undefined}
           />
         </div>
 
         {error && (
-          <p className="rounded-lg border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">
+          <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm leading-5 text-danger">
             {error}
           </p>
         )}
@@ -147,7 +157,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <button
           type="submit"
           disabled={loading}
-          className="btn-accent w-full px-5 py-2.5 text-sm disabled:opacity-60"
+          className="btn-primary h-10 w-full px-5 text-sm disabled:opacity-60"
         >
           {loading
             ? isSignup
@@ -156,17 +166,16 @@ export function AuthForm({ mode }: { mode: Mode }) {
             : isSignup
               ? "Create account"
               : "Log in"}
-          {!loading && <ArrowRightIcon className="h-4 w-4" />}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-text-muted">
+      <p className="mt-6 text-sm leading-5 text-text-muted">
         {isSignup ? (
           <>
             Already have an account?{" "}
             <Link
               href={`/login${next !== "/app" ? `?next=${encodeURIComponent(next)}` : ""}`}
-              className="text-accent hover:text-accent-hover"
+              className="link"
             >
               Log in
             </Link>
@@ -176,7 +185,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             New to Beam?{" "}
             <Link
               href={`/signup${next !== "/app" ? `?next=${encodeURIComponent(next)}` : ""}`}
-              className="text-accent hover:text-accent-hover"
+              className="link"
             >
               Create an account
             </Link>
