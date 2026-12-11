@@ -67,7 +67,8 @@ export default function FaqPage() {
             Questions and answers
           </h1>
           <p className="mt-4 text-lg leading-7 text-text-muted">
-            What people ask most. If yours is not here, email us.
+            What people ask most. For step-by-step instructions, see the{" "}
+            <A href="/help">help pages</A>.
           </p>
         </div>
 

@@ -284,7 +284,7 @@
   }
 
   /* A sticky note: a square of coloured paper, slightly askew */
-  .sticky {
+  .sticky-note {
     position: relative;
     padding: 28px 24px 24px;
     color: #2a2118;
@@ -293,7 +293,7 @@
       0 14px 24px -14px rgba(38, 30, 20, 0.35);
   }
   /* the strip of tape holding it down */
-  .sticky::before {
+  .sticky-note::before {
     content: "";
     position: absolute;
     top: -10px;
@@ -375,6 +375,11 @@
     margin: 8px 0 20px;
     padding-left: 20px;
     list-style: disc;
+  }
+  .legal-prose ol {
+    margin: 8px 0 20px;
+    padding-left: 20px;
+    list-style: decimal;
   }
   .legal-prose li {
     margin-bottom: 8px;

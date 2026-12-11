@@ -15,6 +15,8 @@ const linkGroups = [
       { label: "Features", href: "/features" },
       { label: "Pricing", href: "/pricing" },
       { label: "FAQ", href: "/faq" },
+      { label: "Help", href: "/help" },
+      { label: "What's new", href: "/changelog" },
       { label: "Log in", href: "/login" },
       { label: "Get started", href: "/signup" },
     ],

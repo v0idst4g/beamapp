@@ -9,7 +9,7 @@ import { COMPANY } from "@/lib/constants";
 
 const facts = [
   "One page per day: a note, with that day's todos beside it",
-  "An assistant that reads only the page you are on",
+  "An assistant that reads only today's page",
   "Cancel anytime, and download or delete everything you wrote",
 ];
 

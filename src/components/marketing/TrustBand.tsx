@@ -41,7 +41,7 @@ export function TrustBand() {
             <div
               key={p.title}
               // Always paper, whatever the theme: it is a sticky note.
-              className={`paper sticky ${p.tilt}`}
+              className={`paper sticky-note ${p.tilt}`}
               style={{ backgroundColor: p.paper }}
             >
               <Tick className="h-5 w-6 text-pen" />
